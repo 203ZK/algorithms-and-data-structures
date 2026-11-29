@@ -202,7 +202,7 @@ Here's an example on `A = [5, 1, 4, 2, 3]` where `n = 5`:
 | 4.3         |     |       | `2` | `2 <= 3`, so **no** | `[1, 2, 3, 4, 5]` (`break`) |
 The final sorted array is `[1, 2, 3, 4, 5]`.
 
-As would be perhaps the most intuitive sorting algorithms so far, at each iteration we try to make sure the elements from the left are always sorted:
+This would be perhaps the most intuitive sorting algorithm we've seen so far; at each iteration we make sure the elements from the left are always sorted:
 
 >[!quote] Loop invariant for `InsertionSort`
 >By the end of the `k`-th iteration of the outer loop, the first `k+1` (*not necessarily smallest elements*) elements of `A`, i.e., `A[1..k+1]`, are in sorted order.
@@ -214,6 +214,118 @@ As would be perhaps the most intuitive sorting algorithms so far, at each iterat
 >	- Before the start of the inner loop, `j = i-1`, so the subarray `A[j+1..i] = A[i..i] = [key]` has only one element and is already sorted. Also, `key` is at `A[i] = A[j+1]`.
 >	- Suppose that for some `j`, `A[j+1..i]` is sorted, with `key` at `A[j+1]`. Let `A[j]` be called `old`, and suppose `old > key`. Then, the swap on line 6 affects only `A[j]` and `A[j+1]`; in particular, it puts `A[j]` and `A[j+1]` in sorted order.
 >	- By our inductive hypothesis, we already have that `old` is smaller than or equal to all elements in `A[j+2..i]`, since we assumed that `oldA` was already in sorted order. Thus, we have `A[j] < A[j+1]`, and also that `A[j+1..i]` is in sorted order. Hence, with `j` now decremented, `A[(j-1)+1..i] = A[j..i]` is in sorted order as well.
->	- Combining this with the fact that `A[1..j]` remains sorted by the time the inner loop terminates, we have that `A[1..j..i] = A[1..i] = A[1..k+2]` is sorted.
+>	- Combining this with the fact that `A[1..j]` remains sorted by the time the inner loop terminates, we have that `A[1..j..i] = A[1..i] = A[1..k+2]` is sorted.<br></br>
 >3. **Termination**: By the end of the outer loop, we have gone through `k = n-1` iterations, so the first `k+1 = n` elements, which is the entire array `A`, is in sorted order.
+
+In the example above:
+- By the end of iteration 1.1, the first `2` elements of `A` are sorted (`[1, 5, ...]`).
+- By the end of iterations 2.1 and 2.2, the first `3` elements of `A` are sorted (`[1, 4, 5, ...]`).
+- By the end of iterations 3.3 to 3.3, the first `4` elements of `A` are sorted (`[1, 2, 4, 5, ...]`).
+- By the end of iterations 4.1 to 4.3, all `5` elements of `A` are sorted (`[1, 2, 3, 4, 5]`).
+
+#### Analysis of insertion sort
+
+In the worst case, the inner loop executes `i-1` times, each running in $O(1)$ time. Meanwhile, the outer loop executes `n-1` times. Hence:
+$$T(n) = \sum_{i=1}^{n-1} i \cdot O(1) = O(1 + 2 + \cdots + (n-1)) = O(n^2)$$
+
+However, in the best case (on a sorted input), we reach the `else` branch the very first time in each inner loop, so each inner loop takes only $O(1)$ time (performing the comparison `A[j] < key`). This gives a best-case running time of:
+$$T(n) = \sum_{i=1}^{n-1} O(1) = O(n)$$
+
+Insertion sort *sorts in-place* since no auxiliary memory is required. Whether it is stable or not depends on the implementation—if the condition on line 5 were "`if A[j] <= key`" instead, then a swap would occur even with equal elements, rendering the implementation unstable. As per the implementation above, insertion sort is *stable*.
+
+---
+### Algorithm 4: Merge Sort
+
+We finally get to a more interesting sorting algorithm: merge sort! Unlike the previous algorithms, merge sort is a divide-and-conquer algorithm—it recursively sorts each half then "merges" their results to produce a sorted array.
+
+#### The `Merge` procedure
+
+But how do we merge two sorted arrays to produce another sorted array containing all the elements from both halves? Consider `left = [1, 3, 4]` and `right = [2, 4, 8]`; we want to produce `merged = [1, 2, 3, 4, 4, 8]`.
+
+Intuitively, we want to iterate through each array and append the smaller element between the two to `merged`. We can do this by using two pointers, `l` (for `left`) and `r` (for `right`), such that at each point in time, they point to the smallest element in the remainders of their respective arrays that have not been merged. When either of the arrays has been iterated through, simply append the rest of the other array to `merged`. 
+
+The pseudocode is as follows:
+
+```
+1  Merge(left, right):
+2      leftLen = left.length
+3      rightLen = right.length
+4      Initialise array merged[1..(leftLen+rightLen)]
+5
+6      l = 1
+7      r = 1
+8      i = 1
+9      
+10     while l <= leftLen and r <= rightLen:
+11         if left[l] <= right[r]:
+12             merged[i] = left[l]
+13             l = l + 1
+14         else:
+15             merged[i] = right[r]
+16             r = r + 1
+17         i = i + 1
+18
+19     while l <= leftLen:
+20         merged[i] = left[l]
+21         l = l + 1
+22         i = i + 1
+23
+24     while r <= rightLen:
+25         merged[i] = right[r]
+26         r = r + 1
+27         i = i + 1
+28
+29     return merged
+```
+
+On `left = [1, 3, 4]` (`leftLen = 3`) and `right = [2, 4, 8]` (`rightLen = 3`):
+
+| Iteration # | `l` | `r` | `i` | `left[l]` | `right[r]` | `merged`             |
+| ----------- | --- | --- | --- | --------- | ---------- | -------------------- |
+| 1           | `1` | `1` | `1` | `1`       | `2`        | `[1, _, _, _, _, _]` |
+| 2           | `2` | `1` | `2` | `3`       | `2`        | `[1, 2, _, _, _, _]` |
+| 3           | `2` | `2` | `3` | `3`       | `4`        | `[1, 2, 3, _, _, _]` |
+| 4           | `3` | `2` | `4` | `4`       | `4`        | `[1, 2, 3, 4, _, _]` |
+At this point, we already have `4 = l > leftLen = 3` (i.e., we have finished processing all the elements in `left`), so we simply iterate through the rest of `right` (lines 24 to 27) and insert them into the remaining slots in `merged`: `[1, 2, 3, 4, 4, 8]`.
+
+Let's analyse the running time of `Merge` on a total input size of $n$ (i.e., `n = leftLen + rightLen`):
+- Lines 2 to 8 take $O(1)$ time
+- Lines 10 to 27 iterate through each of the $n$ elements and appends them to `merged`, each time taking $O(1)$ time (for comparing `left[l]` and `right[r]`, inserting into `merged` and incrementing the pointers)
+
+Hence, the total running time of `Merge` is $O(n)$.
+
+#### `MergeSort`
+
+Now, we can write `MergeSort` itself:
+- For the base case, we have an array containing a single element (i.e., `start == end`), so we just return the array containing that element itself.
+- Otherwise, we split `A[start..end]` down the middle, recursively sort the left and right halves, then use `Merge` to combine them into a single array.
+
+```
+1  MergeSort(A, n, start, end):
+2      if start == end:
+3          return [A[start]]
+4
+5      mid = start + (end - start) // 2
+6      leftA = MergeSort(A, n, start, mid)
+7      rightA = MergeSort(A, n, mid + 1, end)
+8
+9      return Merge(leftA, rightA)
+```
+
+On an array of size $n$, lines 6 and 7 take $T(n/2)$ time each, and line 9 takes $O(n)$ time (as shown in the previous section). Hence, we get the recurrence: $$T(n) = 2T(n/2) + O(n)$$
+To make the analysis more precise, we can replace "$O(n)$" with "$cn$" for some constant $c$; since the call to `Merge` has a running time of $O(n)$ (something like $4n + 5$), what we are doing here is upper-bounding its runtime with $cn$ (such as $5n$), which we know we can do thanks to the [[asymptotic-notation#Asymptotic Notation|definition of big-O]]. Then, "unrolling" this recursion:
+
+$$
+\begin{align*}
+T(n) &= 2T(n/2) + cn \\
+     &= 4T(n/4) + 2 \cdot c\big(\frac{n}{2}\big) + cn \\
+     &= 4T(n/4) + cn + cn \\
+     &= 4T(n/4) + 4 \cdot c\big(\frac{n}{4}\big) + cn + cn \\
+     &= 4T(n/4) + cn + cn + cn \\
+     &= \dots \\
+     &= cn + cn + \dots + cn \ \ \ \ \ \ \ \ \ \ \text{(How many times?)}
+\end{align*}
+$$
+
+Similar to the [[peak-finding#Analysis of the Algorithm|analysis of the peak-finding algorithm]], we can unroll this $\log n$ times to obtain $\log n$ terms of "$cn$", giving a total running time of $T(n) = O(n \log n)$.
 
