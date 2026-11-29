@@ -68,10 +68,12 @@ What invariant can we use to prove that our algorithm works as intended? Conside
 
 We verify this invariant using the three steps mentioned in the previous chapter:
 
-1. **Initialisation**: Prior to the first iteration of the loop, we have `start = 1` and `end = n`. Since `A` is the same as `A[1..n]`, then if `key` exists in `A`, we already have that `key` exists in `A[start..end]`.<br>
+1. **Initialisation**: Prior to the first iteration of the loop, we have `start = 1` and `end = n`. Since `A` is the same as `A[1..n]`, then if `key` exists in `A`, we already have that `key` exists in `A[start..end]`.
+
 2. **Maintenance**: Suppose `key` exists in `A[start..end]`. Partitioning it into its two halves `A[start..mid]` and `A[mid+1..n]`, the `key` must exist in one of the halves:
 	1. If `key <= A[mid]`, then it cannot exist in the upper half thanks to `A`'s being sorted. Therefore, `key` must exist in the lower half, in `A[start..mid]`. (`key` being at `A[mid]` itself is a possibility, so we should include `A[mid]` in this lower half.) By setting `end = mid` on line 8, we set up `start` and `end` to indicate this new range. 
-	2. Otherwise, if `key > A[mid]`, then it cannot exist in the lower half, once again thanks to `A`'s being sorted. Therefore, `key` must exist in the upper half, in `A[mid+1..n]`. (This time, `key` being at `A[mid]` itself is *not* a possibility since the condition is a strict inequality, so we should *exclude* `A[mid]` in this upper half.) By setting `start = mid + 1` on line 10, we set up the appropriate bounds.<br>
+	2. Otherwise, if `key > A[mid]`, then it cannot exist in the lower half, once again thanks to `A`'s being sorted. Therefore, `key` must exist in the upper half, in `A[mid+1..n]`. (This time, `key` being at `A[mid]` itself is *not* a possibility since the condition is a strict inequality, so we should *exclude* `A[mid]` in this upper half.) By setting `start = mid + 1` on line 10, we set up the appropriate bounds.
+
 3. **Termination**: By the end of the loop, we have that `start == end`$\textcolor{red}{^*}$. Then, if `key` exists in `A[start..end]` (i.e., `key` equals `A[start]` itself), then we should return `start`; otherwise, we return `-1`, as per line 12.
 
 $\textcolor{red}{^*}$ *Food for thought*: Why is it not possible for `start > end` upon termination?
