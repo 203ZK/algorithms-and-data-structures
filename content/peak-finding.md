@@ -138,7 +138,7 @@ Now, observe that we know that `A[end]` will be greater than the element to its 
 
 Recall that in the analysis of binary search, we were a little informal about how we justified the relationship between the iteration number $k$ and the size of the array $n$, claiming that the size of the subarray at iteration $k$ is $n/2^{k-1}$, then using that to determine that binary search takes $O(\log n)$ time.
 
-This time, we analyse the peak-finding algorithm a little more mathematically. Let $T(k)$ be the running time of `FindPeak` on a subarray of size $k$ (i.e., `k = end - start + 1`). Here's the pseudocode once more:
+This time, we analyse the peak-finding algorithm a little more mathematically. Let $T(n)$ be the running time of `FindPeak` on a subarray of size $n$ (i.e., `n = end - start + 1`). Here's the pseudocode once more:
 
 ```
 1  FindPeak(A, n, start, end):
@@ -154,20 +154,20 @@ This time, we analyse the peak-finding algorithm a little more mathematically. L
 11         return mid
 ```
 
-Lines 2, 3 and 5 take $O(1)$ time. Then, each recursive call is on half the array, so the input size to each of those calls is $k/2$ (strictly speaking, bounded by $\lceil k/2 \rceil$ but asymptotically they're equivalent), so the running time for each recursive call is $T(k/2)$. This gives us the recurrence: $$T(k) = T(k/2) + O(1)$$
+Lines 2, 3 and 5 take $O(1)$ time. Then, each recursive call is on half the array, so the input size to each of those calls is $n/2$ (strictly speaking, bounded by $\lceil n/2 \rceil$ but asymptotically they're equivalent), so the running time for each recursive call is $T(n/2)$. This gives us the recurrence: $$T(n) = T(n/2) + O(1)$$
 Now, what we can do is "unroll" this recurrence in the following way:
 
 $$
 \begin{align*}
-T(k) &= T(k/2) + O(1) \\
-     &= T(k/4) + O(1) + O(1) \\ 
-     &= T(k/8) + O(1) + O(1) + O(1) \\
+T(n) &= T(n/2) + O(1) \\
+     &= T(n/4) + O(1) + O(1) \\ 
+     &= T(n/8) + O(1) + O(1) + O(1) \\
      &= \dots \\
      &= O(1) + O(1) + \dots + O(1) \ \ \ \ \ \ \ \ \ \ \text{(How many times?)}
 \end{align*}
 $$
 
-But how many times can we expand the first term (which is the same as the number of "$O(1)$" terms in the final sum)? In other words, how many times can we divide $k$ by $2$ before reaching $1$? That would be (approximately) $\log k$ times (more precisely speaking, $O(\log k)$ times), which means that we have $\log k$ terms of "$O(1)$" in the last line, giving a total running time of $T(n) = O(\log k) \cdot O(1) = O(\log k)$. You might also notice that the same recurrence can be applied to binary search as well!
+But how many times can we expand the first term (which is the same as the number of "$O(1)$" terms in the final sum)? In other words, how many times can we divide $n$ by $2$ before reaching $1$? That would be (approximately) $\log n$ times (more precisely speaking, $O(\log n)$ times), which means that we have $\log n$ terms of "$O(1)$" in the last line, giving a total running time of $T(n) = O(\log n) \cdot O(1) = O(\log n)$. You might also notice that the same recurrence can be applied to binary search as well!
 
 >[!todo] Solving recurrence relations
 >Yes, what we did there is still a little "hand-wavy", and there is indeed a more rigorous way to prove it. However, for now, we focus more on getting the final asymptotic running time instead of the mathematical intricacies of getting there!
