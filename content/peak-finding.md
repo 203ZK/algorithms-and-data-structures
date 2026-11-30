@@ -5,9 +5,9 @@ title: "Chapter 4: Peak Finding"
 
 In this chapter, we discuss the problem of finding a peak within an array (be it 1-dimensional or 2-dimensional). More precisely, given an array `A[1..n]`, we say that an element `A[i]` is a **peak** if it is greater than or equal to its adjacent neighbours, i.e., one of the following statements is true:
 
-1. `i == 1` and `A[i] >= A[2]`
-2. `i == n` and `A[n-1] <= A[i]`
-3. `1 < i < n` and `A[i-1] <= A[i]` and `A[i] >= A[i+1]`
+1. `i` $=$ `1` and `A[i]` $\geq$ `A[2]`
+2. `i` $=$ `n` and `A[n - 1]` $\leq$ `A[i]`
+3. `1` $<$ `i` $<$ `n` and `A[i - 1]` $\leq$ `A[i]` and `A[i]` $\geq$ `A[i + 1]`
 
 For instance, consider the array `A = [3, 2, 5, 6, 4, 7, 9]`. Then, the peaks are `3` (case 1), `6` (case 3) and `9` (case 2).
 
@@ -33,10 +33,10 @@ Clearly, this takes $O(n)$ time, but can we do better? What about finding a peak
 
 First, let's attempt to convince ourselves that in a non-empty array, a peak will definitely exist. For the sake of contradiction, let us suppose that there exists a non-empty array `A` of length `n` with no peaks, and let us attempt to construct it:
 
-- Starting with `A[1]`, we must have that `A[1] < A[2]` in order case 1 not to hold.
-- For `A[2]`, we cannot have that both `A[1] <= A[2]` and `A[2] >= A[3]` so that case 3 does not hold. Since we already have that `A[1] < A[2]`, we can only make the second inequality false by setting `A[2] < A[3]`.
-- For each `3 <= i < n` , we can repeat the same argument as above and obtain that `A[i] < A[i+1]`. In particular, we have `A[n-1] < A[n]`.
-- However, then we have `i == n` and `A[n-1] < A[n]`, which makes `A[n]` a peak by case 2.
+- Starting with `A[1]`, we must have that `A[1]` $<$ `A[2]` in order case 1 not to hold.
+- For `A[2]`, we cannot have that both `A[1]` $\leq$ `A[2]` and `A[2]` $\geq$ `A[3]` so that case 3 does not hold. Since we already have that `A[1]` $<$ `A[2]`, we can only make the second inequality false by setting `A[2]` $<$ `A[3]`.
+- For each `3` $\leq$ `i` $<$ `n` , we can repeat the same argument as above and obtain that `A[i]` $<$ `A[i + 1]`. In particular, we have `A[n - 1]` $<$ `A[n]`.
+- However, then we have `i` $=$ `n` and `A[n - 1]` $<$ `A[n]`, which makes `A[n]` a peak by case 2.
 - Hence, such an array `A` cannot exist, and every non-empty array must have a peak.
 
 #### Algorithm for peak finding
@@ -49,9 +49,9 @@ With that out of the way, here's a **divide-and-conquer** approach to find a pea
 3      A[n+1] = -MAX_INT
 4      
 5      mid = start + (end - start) // 2
-6      if A[mid] < A[mid+1]:                         // Branch 1
+6      if A[mid] < A[mid + 1]:                         // Branch 1
 7          return FindPeak(A, n, mid + 1, end)
-8      else if A[mid-1] > A[mid]:                    // Branch 2
+8      else if A[mid - 1] > A[mid]:                    // Branch 2
 9          return FindPeak(A, n, start, mid - 1)
 10     else:                                         // Branch 3
 11         return mid
@@ -61,21 +61,21 @@ $\textcolor{red}{^*}$ An alternative way of checking for peaks instead of relyin
 
 Let's observe this algorithm on some examples. Consider calling `FindPeak(A, 8, 1, 8)` on `A = [2, 4, 5, 6, 8, 4, 7, 3]`:
 
-| Iteration # | `start` | `end` | `mid` | `A[mid-1]` | `A[mid]` | `A[mid+1]` | Branch taken |
-| ----------- | ------- | ----- | ----- | ---------- | -------- | ---------- | ------------ |
-| 1           | `1`     | `8`   | `4`   | `5`        | `6`      | `8`        | 1            |
-| 2           | `5`     | `8`   | `6`   | `8`        | `4`      | `7`        | 1            |
-| 3           | `7`     | `8`   | `7`   | `4`        | `7`      | `3`        | 3            |
-The algorithm terminates, returning index `7` as the peak (`A[7] = 7`).
+| Iteration # | `start` | `end` | `mid` | `A[mid - 1]` | `A[mid]` | `A[mid + 1]` | Branch taken |
+| ----------- | ------- | ----- | ----- | ------------ | -------- | ------------ | ------------ |
+| 1           | `1`     | `8`   | `4`   | `5`          | `6`      | `8`          | 1            |
+| 2           | `5`     | `8`   | `6`   | `8`          | `4`      | `7`          | 1            |
+| 3           | `7`     | `8`   | `7`   | `4`          | `7`      | `3`          | 3            |
+The algorithm terminates, returning index `7` as the peak (`A[7]` $=$ `7`).
 
 Here's another example: `FindPeak(A, 9, 1, 9)` on `A = [10, 9, 7, 5, 3, 1, 8, 8, 12]`:
 
-| Iteration # | `start` | `end` | `mid` | `A[mid-1]` | `A[mid]` | `A[mid+1]` | Branch taken |
-| ----------- | ------- | ----- | ----- | ---------- | -------- | ---------- | ------------ |
-| 1           | `1`     | `9`   | `5`   | `5`        | `3`      | `1`        | 2            |
-| 2           | `1`     | `4`   | `2`   | `10`       | `9`      | `7`        | 2            |
-| 3           | `1`     | `1`   | `1`   | `-MAX_INT` | `10`     | `9`        | 3            |
-The algorithm terminates, returning index `1` as the peak (`A[1] = 10`).
+| Iteration # | `start` | `end` | `mid` | `A[mid - 1]` | `A[mid]` | `A[mid + 1]` | Branch taken |
+| ----------- | ------- | ----- | ----- | ------------ | -------- | ------------ | ------------ |
+| 1           | `1`     | `9`   | `5`   | `5`          | `3`      | `1`          | 2            |
+| 2           | `1`     | `4`   | `2`   | `10`         | `9`      | `7`          | 2            |
+| 3           | `1`     | `1`   | `1`   | `-MAX_INT`   | `10`     | `9`          | 3            |
+The algorithm terminates, returning index `1` as the peak (`A[1]` $=$ `10`).
 
 Now, take a minute to think about what invariant we would need to prove the correctness of `FindPeak`! It sure looks a little like magic the first time you come across it—how do we *know* that recursing on a particular guarantees that a peak will be found?
 
@@ -87,26 +87,26 @@ Before we delve into the invariant itself, let's ponder a bit about the "magic" 
 3      A[n+1] = -MAX_INT
 4      
 5      mid = start + (end - start) // 2
-6      if A[mid] < A[mid+1]:                         // Branch 1
+6      if A[mid] < A[mid + 1]:                         // Branch 1
 7          return FindPeak(A, n, mid + 1, end)
-8      else if A[mid-1] > A[mid]:                    // Branch 2
+8      else if A[mid - 1] > A[mid]:                    // Branch 2
 9          return FindPeak(A, n, start, mid - 1)
 10     else:                                         // Branch 3
 11         return mid
 ```
 
-First, let's think about *when* we would even recurse on the right half; this occurs when we are currently observing the subarray `A[start..end]` and we get that `A[mid] < A[mid+1]`, and afterwards we recurse on `A[mid+1..end]`. There are three cases here:
+First, let's think about *when* we would even recurse on the right half; this occurs when we are currently observing the subarray `A[start..end]` and we get that `A[mid] < A[mid + 1]`, and afterwards we recurse on `A[(mid + 1)..end]`. There are three cases here:
 
-1. The peak that is found in `A[mid+1..end]` is somewhere in between the boundaries (i.e., one of `A[mid+2..end-1]`). Then, there is no issue since that peak will definitely be a peak of `A` itself.
+1. The peak that is found in `A[(mid + 1)..end]` is somewhere in between the boundaries (i.e., one of `A[(mid + 2)..(end - 1)]`). Then, there is no issue since that peak will definitely be a peak of `A` itself.
 
-2. The peak that is found in `A[mid+1..end]` is `A[mid+1]`.
-	- Then, for the leftmost element `A[mid+1]` to be found in the right half, we must have that `A[mid+1] > A[mid+2]` (branch 2 taken).
-	- On top of that, by the fact that we recursed on the right half, we must have had that `A[mid] < A[mid+1]` (condition for branch 1).
-	- Hence, we have both `A[mid] < A[mid+1]` and `A[mid+1] > A[mid+2]`, which makes `A[mid+1]` a peak of `A` itself as well.
+2. The peak that is found in `A[(mid + 1)..end]` is `A[mid + 1]`.
+	- Then, for the leftmost element `A[mid + 1]` to be found in the right half, we must have that `A[mid + 1]` $>$ `A[mid + 2]` (branch 2 taken).
+	- On top of that, by the fact that we recursed on the right half, we must have had that `A[mid]` $<$ `A[mid + 1]` (condition for branch 1).
+	- Hence, we have both `A[mid]` $<$ `A[mid + 1]` and `A[mid + 1]` $>$ `A[mid + 2]`, which makes `A[mid + 1]` a peak of `A` itself as well.
 
-3. The peak that is found in `A[mid+1..end]` is `A[end]`. Then, either it is `A[n]` itself, or it is the result of being a left half of some previous call (when `end` was set to that call's `mid - 1`). In either case, to get to `A[end]` in the first place, we must have that `A[end-1] < A[end]` (via branch 1).
-	- In the first case, since we already know that `A[n-1] < A[n]`, `A[n]` must be a peak.
-	- In the second case, `end` must have been the rightmost boundary of some call's left half (i.e., reached via branch 2 when `end = M - 1` was set, where `M` is *that* call's middle index). Inductively, for that to happen, we must have that `A[M-1] > A[M]` (the condition for branch 2 to occur), so substituting `end = M - 1` gives us `A[end] > A[end+1]`. Then, combining that with `A[end-1] < A[end]` gives us `A[end-1] < A[end]` and `A[end] > A[end+1]`, which makes `A[end]` a peak of the original `A` as well.
+3. The peak that is found in `A[(mid + 1)..end]` is `A[end]`. Then, either it is `A[n]` itself, or it is the result of being a left half of some previous call (when `end` was set to that call's `mid - 1`). In either case, to get to `A[end]` in the first place, we must have that `A[end - 1]` $<$ `A[end]` (via branch 1).
+	- In the first case, since we already know that `A[n - 1]` $<$ `A[n]`, `A[n]` must be a peak.
+	- In the second case, `end` must have been the rightmost boundary of some call's left half (i.e., reached via branch 2 when `end` $=$ `M - 1` was set, where `M` is *that* call's middle index). Inductively, for that to happen, we must have that `A[M - 1]` $>$ `A[M]` (the condition for branch 2 to occur), so substituting `end` $=$ `M - 1` gives us `A[end]` $>$ `A[end + 1]`. Then, combining that with `A[end - 1]` $<$ `A[end]` gives us `A[end - 1]` $<$ `A[end]` and `A[end]` $>$ `A[end + 1]`, which makes `A[end]` a peak of the original `A` as well.
 
 In fact, what we have just derived is the invariant for `FindPeak`!
 
@@ -117,28 +117,28 @@ To see this invariant more concretely, let's examine some actual arrays.
 
 ![[peak-in-middle.png]]
 
-In the first case, we have `A = [2, 4, 5, 6, 8, 4, 7, 3]`. In the first iteration, `mid = 4`, and since `6 = A[mid] < A[mid+1] = 8`, we recurse on the right half, `[8, 4, 7, 3]`. We know that eventually the algorithm returns index `7`, which is an internal peak, sandwiched between `A[6] = 4` and `A[8] = 3`, so `A[7] = 7` is a peak of the original array `A` as well.
+In the first case, we have `A = [2, 4, 5, 6, 8, 4, 7, 3]`. In the first iteration, `mid` $=$ `4`, and since `6` $=$ `A[mid]` $<$ `A[mid + 1]` $=$ `8`, we recurse on the right half, `[8, 4, 7, 3]`. We know that eventually the algorithm returns index `7`, which is an internal peak, sandwiched between `A[6]` $=$ `4` and `A[8]` $=$ `3`, so `A[7]` $=$ `7` is a peak of the original array `A` as well.
 
 ![[peak-in-left-half.png]]
 
-In the second case, we have `A = [2, 4, 5, 6, 8, 4, 3, 3]`. In the first iteration, `mid = 4`, and since `6 = A[mid] < A[mid+1] = 8`, we recurse on the right half, `[8, 4, 3, 3]`. We know that eventually the algorithm returns index `5`, which is the leftmost element of this right half. In the next iteration, we recurse on the left half (on `[8]`) because `8 = A[mid+1] > A[mid+2] = 4`. Also, by virtue of recursing on `[8, 4, 3, 3]` in the first place, we know that `6 = A[mid] < A[mid+1] = 8`. Then, we have both `A[mid] < A[mid+1]` and `A[mid+1] > A[mid+2]`, which makes `A[mid+1]` a peak of the original array `A` as well.
+In the second case, we have `A = [2, 4, 5, 6, 8, 4, 3, 3]`. In the first iteration, `mid` $=$ `4`, and since `6` $=$ `A[mid]` $<$ `A[mid + 1]` $=$ `8`, we recurse on the right half, `[8, 4, 3, 3]`. We know that eventually the algorithm returns index `5`, which is the leftmost element of this right half. In the next iteration, we recurse on the left half (on `[8]`) because `8` $=$ `A[mid + 1]` $>$ `A[mid + 2]` $=$ `4`. Also, by virtue of recursing on `[8, 4, 3, 3]` in the first place, we know that `6` $=$ `A[mid]` $<$ `A[mid + 1]` $=$ `8`. Then, we have both `A[mid]` $<$ `A[mid + 1]` and `A[mid + 1]` $>$ `A[mid + 2]`, which makes `A[mid + 1]` a peak of the original array `A` as well.
 
 ![[peak-at-end.png]]
 
-In the first scenario of the third case, we have `A = [2, 4, 5, 6, 8, 4, 7, 8]`. In the first iteration, `mid = 4`, and since `6 = A[mid] < A[mid+1] = 8`, we recurse on the right half, `[8, 4, 7, 8]`. We know that eventually the algorithm returns index `8`, which is `A[n]` itself. Then, we must have gotten to that index by recursing on the right half at each call, and at the very last call on `[7, 8]`, we have that `mid = 7`, and `7 = A[mid] < A[mid+1] = 8`, before finally returning `8` as the final output. Hence, we have `A[end-1] < A[end]`, as well as `A[end] > A[end+1] = -MAX_INT`, so `A[end] = 8` is a peak of the original array `A` as well.
+In the first scenario of the third case, we have `A = [2, 4, 5, 6, 8, 4, 7, 8]`. In the first iteration, `mid` $=$ `4`, and since `6` $=$ `A[mid]` $<$ `A[mid + 1]` $=$ `8`, we recurse on the right half, `[8, 4, 7, 8]`. We know that eventually the algorithm returns index `8`, which is `A[n]` itself. Then, we must have gotten to that index by recursing on the right half at each call, and at the very last call on `[7, 8]`, we have that `mid` $=$ `7`, and `7` $=$ `A[mid]` $<$ `A[mid + 1]` $=$ `8`, before finally returning `8` as the final output. Hence, we have `A[end - 1]` $<$ `A[end]`, as well as `A[end]` $>$ `A[end + 1]` $=$ `-MAX_INT`, so `A[end]` $=$ `8` is a peak of the original array `A` as well.
 
 ![[peak-at-left-boundary.png]]
 
-In the second scenario of the third case, we have `A = [1, 2, 4, 5, 6, 7, 8, 4, 3, 1]`. Two iterations in, we are looking at the subarray `A[start..end] = A[6..7] = [7, 8]`. We know that eventually the algorithm returns index `7`, which is not `A[n]` itself. In the final call, we recurse on the right half since `7 = A[end-1] < A[end] = 8`. 
+In the second scenario of the third case, we have `A = [1, 2, 4, 5, 6, 7, 8, 4, 3, 1]`. Two iterations in, we are looking at the subarray `A[start..end]` $=$ `A[6..7]` $=$ `[7, 8]`. We know that eventually the algorithm returns index `7`, which is not `A[n]` itself. In the final call, we recurse on the right half since `7` $=$ `A[end - 1]` $<$ `A[end]` $=$ `8`. 
 
-Now, observe that we know that `A[end]` will be greater than the element to its right because we know (inductively) that `end = M - 1` due to recursion on the left half in some previous call. In this case, in the previous call on `[7, 8, 4, 3, 1]`, the middle index was `M = 8`, and we took the left half since `8 = A[M-1] > A[M] = 4`. Substituting `end = M - 1`, we have that `A[end] > A[end+1]`, as well as `A[end-1] < A[end]`, making `A[end] = 8` a peak in the original array `A` as well.
+Now, observe that we know that `A[end]` will be greater than the element to its right because we know (inductively) that `end` $=$ `M - 1` due to recursion on the left half in some previous call. In this case, in the previous call on `[7, 8, 4, 3, 1]`, the middle index was `M` $=$ `8`, and we took the left half since `8` $=$ `A[M - 1]` $>$ `A[M]` $=$ `4`. Substituting `end` $=$ `M - 1`, we have that `A[end]` $>$ `A[end + 1]`, as well as `A[end - 1]` $<$ `A[end]`, making `A[end]` $=$ `8` a peak in the original array `A` as well.
 
 ---
 ### Analysis of the Algorithm
 
 Recall that in the analysis of binary search, we were a little informal about how we justified the relationship between the iteration number $k$ and the size of the array $n$, claiming that the size of the subarray at iteration $k$ is $n/2^{k-1}$, then using that to determine that binary search takes $O(\log n)$ time.
 
-This time, we analyse the peak-finding algorithm a little more mathematically. Let $T(n)$ be the running time of `FindPeak` on a subarray of size $n$ (i.e., `n = end - start + 1`). Here's the pseudocode once more:
+This time, we analyse the peak-finding algorithm a little more mathematically. Let $T(n)$ be the running time of `FindPeak` on a subarray of size $n$ (i.e., `n` $=$ `end - start + 1`). Here's the pseudocode once more:
 
 ```
 1  FindPeak(A, n, start, end):
@@ -146,15 +146,18 @@ This time, we analyse the peak-finding algorithm a little more mathematically. L
 3      A[n+1] = -MAX_INT
 4      
 5      mid = start + (end - start) // 2
-6      if A[mid] < A[mid+1]:
+6      if A[mid] < A[mid + 1]:
 7          return FindPeak(A, n, mid + 1, end)
-8      else if A[mid-1] > A[mid]:
+8      else if A[mid - 1] > A[mid]:
 9          return FindPeak(A, n, start, mid - 1)
 10     else:
 11         return mid
 ```
 
-Lines 2, 3 and 5 take $O(1)$ time. Then, each recursive call is on half the array, so the input size to each of those calls is $n/2$ (strictly speaking, bounded by $\lceil n/2 \rceil$ but asymptotically they're equivalent), so the running time for each recursive call is $T(n/2)$. This gives us the recurrence: $$T(n) = T(n/2) + O(1)$$
+Lines 2, 3 and 5 take $O(1)$ time. Then, each recursive call is on half the array, so the input size to each of those calls is $n/2$ (strictly speaking, bounded by $\lceil n/2 \rceil$ but asymptotically they're equivalent), so the running time for each recursive call is $T(n/2)$. This gives us the recurrence:
+
+$$T(n) = T(n/2) + O(1)$$
+
 Now, what we can do is "unroll" this recurrence in the following way:
 
 $$
@@ -189,13 +192,13 @@ However, we can do better—finding the maximum of each column is far too slow! 
 2      Pad with columns of -MAX_INT on column indices 0 and C + 1
 3      
 4      mid = start + (end - start) // 2
-5      leftMax = Row index of maximum in column A[1..R][mid-1]
+5      leftMax = Row index of maximum in column A[1..R][mid - 1]
 6      midMax = Row index of maximum in column A[1..R][mid]
-7      rightMax = Row index of maximum in column A[1..R][mid+1]
+7      rightMax = Row index of maximum in column A[1..R][mid + 1]
 8
-9      if A[midMax][mid] < A[rightMax][mid+1]:
+9      if A[midMax][mid] < A[rightMax][mid + 1]:
 10         return FindPeak(A, R, C, mid + 1, end)
-11     else if A[leftMax][mid-1] > A[midMax][mid]:
+11     else if A[leftMax][mid - 1] > A[midMax][mid]:
 12         return FindPeak(A, R, C, start, mid - 1)
 13     else:
 14         return (midMax, mid)
