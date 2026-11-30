@@ -262,7 +262,7 @@ The pseudocode is as follows:
 8      left[lenL + 1] = MAX_INT
 9 
 10     for j = 1 to lenR:
-11         right[j] = A[mid + i]
+11         right[j] = A[mid + j]
 12     right[lenR + 1] = MAX_INT 
 13     
 14     l = 1
