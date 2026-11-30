@@ -167,7 +167,16 @@ $$T(n) = \sum_{i=1}^{n-1} (n - i + 1) \cdot O(1) = O(2 + 3 + \cdots + n) = O(n^2
 
 Unlike bubble sort, even in the best case here the input is already sorted, the inner loop still has to iterate through the entirety of the remaining array to search for the smallest element, so selection sort takes $O(n^2)$ time for all inputs. It also *sorts in-place* since no auxiliary memory is required. 
 
-Whether selection sort is stable or not depends on the implementation—if the condition on line 5 were `if A[j] <= A[minNumIdx]` instead, then `minNumIdx` will hold the *rightmost* index of the smallest element instead; the swap on line 7 will invert their positions, so it will not be stable. As per the implementation given above, selection sort is *stable*.
+However, selection sort is *not stable*. Consider running selection sort on `A = [2A, 2B, 1]` (using `2A` and `2B` to distinguish the two equal elements):
+
+| Iteration # | `i` | `minNumIdx` | `A[minNumIdx]` | `j` | `A[j]` | Updated `minNumIdx`      |
+| ----------- | --- | ----------- | -------------- | --- | ------ | ------------------------ |
+| 1.1         | `1` | `1`         | `2A`           | `1` | `2A`   | `1`                      |
+| 1.2         |     | `1`         | `2A`           | `2` | `2B`   | `1`                      |
+| 1.3         |     | `1`         | `2A`           | `3` | `1`    | `3` (New: `[1, 2B, 2A]`) |
+| 2.1         | `2` | `2`         | `2B`           | `2` | `2B`   | `2`                      |
+| 2.2         |     | `2`         | `2B`           | `3` | `2A`   | `2` (New: `[1, 2B, 2A]`) |
+The final sorted array is `[1, 2B, 2A]`, which has the sequence of `2A` and `2B` swapped.
 
 ---
 ### Algorithm 3: Insertion Sort
@@ -329,3 +338,26 @@ $$
 
 Similar to the [[peak-finding#Analysis of the Algorithm|analysis of the peak-finding algorithm]], we can unroll this $\log n$ times to obtain $\log n$ terms of "$cn$", giving a total running time of $T(n) = O(n \log n)$.
 
+Now we turn to the analysis of the *space complexity* of merge sort. Unlike the first three sorting algorithms, `Merge` requires additional space for the `merged` array.
+
+>[!note] Analysing space complexity
+>Unlike time, *space can be reused* (you can't really "reuse" time, can you?). Specifically, when a procedure returns, the space taken up in its call frame is freed, making that chunk of memory available for use again.
+>
+>Therefore, in analysing the space complexity of an algorithm, we are interested in the *maximum amount of space used across the entire lifetime of the algorithm*, and not summing up the potentially reused memory across every call.
+
+Observe that we can simply allocate a separate array of length $n$ and keep reusing that memory for each call to `Merge` (i.e., instead of allocating a separate chunk of memory for the `merged` array each time, simply reuse the same set of addresses for this auxiliary array). Hence, the space complexity of merge sort is $O(n)$.
+
+Evidently, merge sort does not sort in-place. It is stable as per the implementation given above; however, if the condition on line 11 of the `Merge` procedure were "`if left[l] < right[r]`", when the elements pointed to by `l` and `r` are equal, the `else` branch would be taken instead, appending the latter value into `merged` first, rendering it unstable.
+
+---
+### Summary
+
+We have looked at four sorting algorithms in this chapter:
+
+- Bubble sort swaps adjacent elements to "bubble" the largest remaining element to the end of the array. Its best- and worst-case running times are $O(n^2)$, but with an optimisation, its best-case running time can be brought down to $O(n)$ with a sorted input. Its space complexity is $O(1)$. It sorts in-place and is stable.
+
+- Selection sort "selects" the smallest remaining element and swaps it towards the start of the array. Its running time is $O(n^2)$ regardless of the input due to a linear search to find the smallest element. Its space complexity is $O(1)$. It sorts in-place and is not stable.
+
+- Insertion sort "inserts" each upcoming element into its correct position in the subarray that comes before it. Its worst-case running time is $O(n^2)$ but its best-case running time is $O(n)$ with a sorted input. Its space complexity is $O(1)$. It sorts in-place and is stable.
+
+- Merge sort recursively sorts each half of the array and merges them back. Its running time is $O(n \log n)$ and its space complexity is $O(n)$. It does not sort in-place and is stable.
