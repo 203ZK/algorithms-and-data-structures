@@ -3,7 +3,7 @@ title: "Chapter 6: Quicksort"
 ---
 ### Introduction
 
-In this chapter, we turn our attention to a slightly more complicated sorting algorithm: **quicksort**. We say that it is more "complicated" not in the sense of its mechanism, but rather its implementation and analysis.
+In this chapter, we turn our attention to a slightly more complicated sorting algorithm: **quicksort**. It is more "complicated" not in the sense of its mechanism, but rather its implementation and analysis.
 
 ---
 ### Mechanism of Quicksort
@@ -35,7 +35,7 @@ There are multiple ways to implement `Partition`. One possible implementation is
 5      high = end + 1        // For comparison's sake, let A[high] be MAX_INT
 6
 7      while low < high:
-8          while (A[low] <= pivot) and (low < high):
+8          while A[low] <= pivot:
 9              low = low + 1
 10         while (A[high] > pivot) and (low < high):
 11             high = high - 1
@@ -54,6 +54,55 @@ Here's the intuition of this implementation:
 - On lines 8 and 9, another `while` loop pushes `low` rightwards, to point to the first element that is $>$ `pivot`.
 - Lines 10 and 11 achieve the same effect for `high`, such that it points to the first element that is $\leq$ `pivot`.
 - On line 13, we swap `A[low]` (which is $>$ `pivot`) and `A[high]` (which is $\leq$ `pivot`) such that they belong to their respective halves (as per the goal).
-- Finally, when the `while` loop terminates, we have `low` meeting `high` first, so `low` will be pointing to the first element (from the left) that is $>$ `pivot`. This means that `low - 1` points to the last element that is $\leq$ `pivot`.
+- Finally, when the `while` loop terminates, we have `low` meeting `high`, so `low` will be pointing to the first element (from the left) that is $>$ `pivot`. This means that `low - 1` points to the last element that is $\leq$ `pivot`.
 - Finally, line 15 swaps `pivot` (currently at `A[start]`) to its correct position, `A[low - 1]`. Since `A[low - 1]` was previously $\leq$ `pivot`, this swap maintains the fact that it belongs to the left of `low`.
+
+Let's step through this procedure on `A = [22, 1, 15, 40, 32, 10, 8, 11, 12]`, calling `Partition(A, 1, 9, 9)` (i.e., using the last index `pIdx = 9` as the pivot). Line 3 swaps `A[1]` with `A[9]`, producing `[12, 1, 15, 40, 32, 10, 8, 11, 22]`. Then, we initialise `low = 2` and `end = 10`. Comparing against `pivot = 12`:
+
+| `low` | `high` | `A[low]` | `A[high]` | `A[low]` $\leq$ `pivot`? | `A[high]` $>$ `pivot`? | New `low` | New `high` |
+| ----- | ------ | -------- | --------- | ------------------------ | ---------------------- | --------- | ---------- |
+| `2`   |        | `1`      |           | Yes                      |                        | `3`       |            |
+| `3`   |        | `15`     |           | **No**                   |                        |           |            |
+|       | `10`   |          | `MAX_INT` |                          | Yes                    |           | `9`        |
+|       | `9`    |          | `22`      |                          | Yes                    |           | `8`        |
+|       | `8`    |          | `11`      |                          | **No**                 |           |            |
+
+First swap: `[12, 1, 15, 40, 32, 10, 8, 11, 22]` $\to$ `[12, 1, 11, 40, 32, 10, 8, 15, 22]`
+
+| `low` | `high` | `A[low]` | `A[high]` | `A[low]` $\leq$ `pivot`? | `A[high]` $>$ `pivot`? | New `low` | New `high` |
+| ----- | ------ | -------- | --------- | ------------------------ | ---------------------- | --------- | ---------- |
+| `3`   |        | `11`     |           | Yes                      |                        | `4`       |            |
+| `4`   |        | `40`     |           | **No**                   |                        |           |            |
+|       | `8`    |          | `15`      |                          | Yes                    |           | `7`        |
+|       | `7`    |          | `8`       |                          | **No**                 |           |            |
+Second swap: `[12, 1, 11, 40, 32, 10, 8, 15, 22]` $\to$ `[12, 1, 11, 8, 32, 10, 40, 15, 22]`
+
+| `low` | `high` | `A[low]` | `A[high]` | `A[low]` $\leq$ `pivot`? | `A[high]` $>$ `pivot`? | New `low` | New `high` |
+| ----- | ------ | -------- | --------- | ------------------------ | ---------------------- | --------- | ---------- |
+| `4`   |        | `8`      |           | Yes                      |                        | `5`       |            |
+| `5`   |        | `32`     |           | **No**                   |                        |           |            |
+|       | `7`    |          | `40`      |                          | Yes                    |           | `6`        |
+|       | `6`    |          | `10`      |                          | **No**                 |           |            |
+Third swap: `[12, 1, 11, 8, 32, 10, 40, 15, 22]` $\to$ `[12, 1, 11, 8, 10, 32, 40, 15, 22]`
+
+At this point, since `A[low]` $=$ `10` $<$ `12` $=$ `pivot`, we increment `low` to `6`. Then, since `low` $\not \lt$ `high` $=$ `6`, we terminate from the loop. Finally, we swap `A[start]` $=$ `12` and `A[low - 1]` $=$ `A[5]` $=$ `10` to obtain the final partitioned array `[10, 1, 11, 8, 12, 32, 40, 15, 22]`. Notice how everything to the left of index `5` (i.e., `[10, 1, 11, 8]`) is less than `pivot`, while everything to the right of index `5` (i.e., `[32, 40, 15, 22]`) is greater than `pivot`.
+
+Using the following loop invariant on the `while` loop on lines 7 to 13, we can prove that the above implementation of `Partition` indeed partitions the array correctly:
+
+>[!quote] Loop invariant for `Partition`
+>At the start of each iteration of the loop, we have:
+>- All elements in `A[(start + 1)..(low - 1)]` $\leq$ `pivot`;
+>- All elements in `A[high..(end + 1)]` $>$ `pivot`.
+
+>[!info]- Proof of loop invariant for `Partition`
+>1. **Initialisation**: Prior to the first iteration of the loop, we have `A[(start + 1)..(low - 1)]` $=$ `A[(start + 1)..((start + 1) - 1)]` $=$ `A[(start + 1)..start]` which is empty, so all elements in `A[(start + 1)..(low - 1)]` are vacuously $\leq$ `pivot`. Also, `A[high..(end + 1)]` $=$ `A[(end + 1)..(end + 1)]` which contains just the sentinel `MAX_INT`, so all elements in `A[high..(end + 1)]` are $>$ `pivot`.<br></br>
+>2. **Maintenance**: Suppose that at the start of an iteration, we have that all elements in `A[(start + 1)..(low - 1)]` $\leq$ `pivot` and all elements in `A[high..(end + 1)]` $>$ `pivot`.
+>	- (A) In the first `while` loop, observe that `low` can never exceed `high` since `A[high]` $>$ `pivot`, and the loop breaks the moment `A[low]` $>$ `pivot`. Then, each iteration sees `A[low]` $\leq$ `pivot` and increments `low`, leaving all elements in `A[(start + 1)..(low - 1)]` $\leq$ `pivot` upon termination, with `A[low]` $>$ `pivot`.
+>	- (B) In the second `while` loop, each iteration sees `A[high]` $>$ `pivot` and decrements `high`, leaving all elements in `A[(high + 1)..(end + 1)]` $>$ `pivot`. When it terminates, either `A[high]` $\leq$ `pivot` with `low` $<$ `high`, or `A[high]` $>$ `pivot` with `low` $=$ `high`.
+>	- (C) In the first case, line 13 swaps `A[low]` and `A[high]`, placing `A[high]` (which is $\leq$ `pivot`) in position `A[low]` and placing `A[low]` (which is $>$ `pivot`) in position `A[high]`. Now, `A[(start + 1)..(low - 1)]` is unchanged, so the first part of the invariant is maintained; meanwhile, with both `A[high]` $>$ `pivot` after the swap, and that all elements in `A[(high + 1)..(end + 1)]` are $>$ `pivot`, we have that all elements in `A[high..(end + 1)]` itself are $>$ `pivot`, maintaining the second part of the invariant.
+>	- (D) In the second case, we exit the main `while` loop mid-iteration. Since we already have that all elements in `A[(high + 1)..(end + 1)]` are $>$ `pivot`, and we also have that `A[high]` $>$ `pivot`, we have that all elements in `A[high..(end + 1)]` are $>$ `pivot`. From the point (A), we also have the first part of the invariant maintained.<br></br>
+>3. **Termination**: Upon exiting the loop:
+>	- We have that all elements in `A[(start + 1)..(low - 1)]` are $\leq$ `pivot` thanks to the first part of the invariant. Since `A[start]` $=$ `pivot` itself, all elements in `A[start..(low - 1)]` are $\leq$ `pivot`. Swapping `A[start]` and `A[low - 1]` on line 15 maintains this property, with the `pivot` being in position `A[low - 1]`.
+>	- From point (D), we have that all elements in `A[high..(end + 1)]` are $>$ `pivot`. Since `low` $=$ `high` upon termination, we have that all elements in `A[low..(end + 1)]` are $>$ `pivot`.
+>	- Hence, the returned index of `low - 1` correctly partitions `A`.
 
