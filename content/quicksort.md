@@ -117,8 +117,8 @@ Alternatively, we could perform a three-way partitioning of `A`, splitting the a
 ```
 1  3WayPartition(A, start, end, pIdx):
 2      pivot = A[pIdx]
-3      less = 0
-4      eq = 0
+3      less = start - 1
+4      eq = start - 1
 5      prog = end
 6
 7      while eq < prog:
@@ -155,9 +155,21 @@ The final partitioned array is `[2, 4, 5, 3, 6C, 6B, 6A, 9B, 9A]`, with the pivo
 
 >[!quote] Loop invariant for `3WayPartition`
 >At the start of each iteration of the loop on lines 7 to 19, we have:
->- `A[1..less]` containing elements that are strictly $<$ `pivot`
+>- `A[start..less]` containing elements that are strictly $<$ `pivot`
 >- `A[(less + 1)..eq]` containing elements that are $=$ `pivot`
 >- `A[(eq + 1)..prog]` containing the remaining elements to be processed
 >- `A[(prog + 1)..end]` containing elements that are strictly $>$ `pivot`
 
->[!info] Proof of loop invariant for `3WayPartition`
+>[!info]- Proof of loop invariant for `3WayPartition`
+>1. **Initialisation**: Before the first iteration of the loop, we have `less = start - 1`, `eq = start - 1` and `prog = end`. Hence, `A[start..less]` $=$ `A[start..(start - 1)]`, `A[(less + 1)..eq]` $=$ `A[start..(start - 1)]` and `A[(prog + 1)..end]` $=$ `A[(end + 1)..end]` are all empty, since no elements have been processed yet. Meanwhile, all the elements reside in `A[(eq + 1)..prog]` $=$ `A[start..end]`, which is the entire array itself.<br></br>
+>2. **Maintenance**: Suppose that at the start of an iteration, all four parts of the invariant hold. There are three cases:
+>	- Case 1: `key` $<$ `pivot`. Before the branch executes, let `A[less + 1]` be `old` $=$ `pivot`. On line 12, swapping `A[less + 1]` and `A[eq + 1]` places `key` in position `less + 1` and places `old` in position `eq + 1`. Then, `eq` is incremented. By the first part of the invariant, `A[1..(less + 1)]` now contains elements $<$ `pivot` (with `key` being the newly inserted element) and by the second part of the invariant, `A[((less + 1) + 1)..(eq + 1)]` $=$ `A[(less + 2)..(eq + 1)]` now contains elements $=$ `pivot` (with `old` now in the last position). There is now one fewer element to be processed thanks to `eq` being incremented, maintaining the third part of the invariant. `A[(prog + 1)..end]` remains untouched.
+>	- Case 2: `key` $=$ `pivot`. On line 15, incrementing `eq` simply expands `A[(less + 1)..eq]` to the right to include `A[eq + 1]` $=$ `pivot` and shrinks `A[(eq + 1)..prog]` to `A[(eq + 2)..prog]`, such that there is one fewer element to be processed; this maintains the second and third parts of the invariant. `A[1..less]` and `A[(prog + 1)..end]` remain untouched.
+>	- Case 3: `key` $>$ `pivot`. Before the branch executes, let `A[prog]` be `old`. On line 17, swapping `A[eq + 1]` and `A[prog]` places `A[prog]` in position `eq + 1` and places `key` in position `A[prog]`. Line 18 decrements `prog`. Now, by the fourth part of the invariant, `A[(prog - 1)..end]` contains elements $>$ `pivot` (with `key` being inserted at the front) and `eq` is **not** incremented, leaving `A[(eq + 1)..prog]` containing the elements to be processed (by the third part of the invariant, since `old` has not been processed before this iteration anyway, placing it in position `eq + 1` has no effect); these maintain the third and fourth parts of the invariant. `A[1..less]` and `A[(less + 1)..eq]` remain untouched.<br></br>
+>3. **Termination**: Upon the termination of the loop, we have `eq` $=$ `prog`, so `A[(eq + 1)..prog]` is empty and there are no more elements to be processed. By the second part of the invariant, returning `eq` gives the index of the last element that is $=$ `pivot`. The array is now correctly partitioned by concatenating the four segments in the invariant.
+
+#### Analysis of `Partition`/`3WayPartition`
+
+Essentially, both `Partition` and `3WayPartition` process each of the `n` $=$ `end - start + 1` elements once, each time performing a constant number of comparisons. Hence, both implementations take $O(n)$ time.
+
+---
