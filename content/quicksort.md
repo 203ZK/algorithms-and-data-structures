@@ -173,3 +173,46 @@ The final partitioned array is `[2, 4, 5, 3, 6C, 6B, 6A, 9B, 9A]`, with the pivo
 Essentially, both `Partition` and `3WayPartition` process each of the `n` $=$ `end - start + 1` elements once, each time performing a constant number of comparisons. Hence, both implementations take $O(n)$ time.
 
 ---
+### Choosing a Pivot
+
+Here is the pseudocode of `Quicksort` once again:
+
+```
+1  Quicksort(A, start, end):
+2      if start < end:
+3          Choose pivot index pIdx               // How?
+4          p = Partition(A, start, end, pIdx)
+5          Quicksort(A, start, p - 1)
+6          Quicksort(A, p + 1, end)
+```
+
+What about the running time of quicksort? Hopefully, you would be able to intuit that the choice of the pivot on line 3 plays large role in the running time of the algorithm.
+
+Consider the situation where each time the pivot is chosen, we pick the largest element of `A[start..end]`, such that after partitioning, we have `p` $=$ `end`, leaving all remaining `end - start - 2` elements in `A[start..(p - 1)]` and no elements in `A[(p + 1)..end]`. Such an unfortunate case would make approximately `n` $=$ `end - start + 1` calls to `Quicksort` (ignoring the calls on line 6 where the subarray is empty). Each time, `Partition` would take $O(n)$ time, giving us the following recurrence:
+
+$$
+\begin{align*}
+T(n) &\leq T(n - 1) + cn \\
+     &\leq T(n - 2) + c \cdot (n - 1) + cn \\
+     &\leq \dots \\
+     &\leq c \cdot 1 + c \cdot 2 + \dots + c \cdot (n - 1) + cn \\
+     &= c \cdot (1 + 2 + \dots + n) \\
+     &= c \cdot \frac{n(n + 1)}{2}
+\end{align*}
+$$
+
+From this, we get a worst-case running time of $T(n) = O(n^2)$. In fact, using any *fixed* index as `pIdx`, we can always craft an input such that `Quicksort` behaves this way, i.e., with the worst-case running time of $O(n^2)$.
+
+Therefore, we need to find something better. Consider somehow being able to select the median of the array at each call. Then, each recursive call to `Quicksort` on lines 5 and 6 handles approximately half the array and takes $T(n/2)$ each (still with $O(n)$ from `Partition`):
+
+$$
+T(n) = 2T(n/2) + O(n)
+$$
+
+This is the same recurrence as in the [[sorting#Analysis of `MergeSort`|analysis of merge sort]], which gives a best-case running time of $O(n \log n)$. However, this skips over a tricky question: how can we pick the median (or at least something that partitions close enough to half and half) efficiently (i.e., in $O(n)$ time, at least as fast as `Partition` itself)? To achieve this, we examine the `Quickselect` procedure in the next chapter.
+
+---
+### `ParanoidQuicksort`
+
+If we permit ourselves to be a little more creative, we can implement a more "paranoid" version of quicksort—`ParanoidQuicksort(A, start, end, k)`, where `k` is a fraction between `0` and `0.5`. In this version, we aim to achieve a split *at least* as good as `k` $\cdot$ `n` and `(1 - k)` $\cdot$ `n`. For example, if `k` $=$ `0.2`, then we want to repeatedly try a pivot index and see if it partitions `A` into at least a $0.2n : 0.8n$ split (where a "better" split could be a $0.3n : 0.7n$ split instead), before continuing to recursively call `ParanoidQuicksort` on the partitioned subarrays. 
+
