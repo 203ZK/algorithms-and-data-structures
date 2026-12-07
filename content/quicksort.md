@@ -8,7 +8,7 @@ In this chapter, we turn our attention to a slightly more complicated sorting al
 ---
 ### Mechanism of Quicksort
 
-At a high level, quicksort is yet another divide-and-conquer algorithm. First, we choose a **pivot** and partition the array `A` (for now, we assume that all elements are distinct) into two subarrays: `A[1..(p - 1)]` containing elements smaller than the pivot, and `A[(p + 1)..n]` containing elements larger than the pivot, with the pivot at some `A[p]`. Then, we recursively sort each subarray.
+At a high level, quicksort is yet another divide-and-conquer algorithm. First, we choose a **pivot** and partition the array `A` into two subarrays: `A[1..(p - 1)]` containing elements smaller than the pivot, and `A[(p + 1)..n]` containing elements larger than the pivot, with the pivot at some `A[p]`. Then, we recursively sort each subarray.
 
 For now, we can write the pseudocode for quicksort as follows:
 
@@ -57,7 +57,7 @@ Here's the intuition of this implementation:
 - Finally, when the `while` loop terminates, we have `low` meeting `high`, so `low` will be pointing to the first element (from the left) that is $>$ `pivot`. This means that `low - 1` points to the last element that is $\leq$ `pivot`.
 - Finally, line 15 swaps `pivot` (currently at `A[start]`) to its correct position, `A[low - 1]`. Since `A[low - 1]` was previously $\leq$ `pivot`, this swap maintains the fact that it belongs to the left of `low`.
 
-Let's step through this procedure on `A = [22, 1, 15, 40, 32, 10, 8, 11, 12]`, calling `Partition(A, 1, 9, 9)` (i.e., using the last index `pIdx = 9` as the pivot). Line 3 swaps `A[1]` with `A[9]`, producing `[12, 1, 15, 40, 32, 10, 8, 11, 22]`. Then, we initialise `low = 2` and `end = 10`. Comparing against `pivot = 12`:
+Let's step through this procedure on `A = [22, 1, 15, 40, 32, 10, 8, 11, 12]`, calling `Partition(A, 1, 9, 9)` (i.e., using the last index `pIdx = 9` as the pivot). Line 3 swaps `A[1]` with `A[9]`, producing `[12, 1, 15, 40, 32, 10, 8, 11, 22]`. Then, we initialise `low = 2` and `end = 10`. Comparing against `pivot = A[9]` $=$ `12`:
 
 | `low` | `high` | `A[low]` | `A[high]` | `A[low]` $\leq$ `pivot`? | `A[high]` $>$ `pivot`? | New `low` | New `high` |
 | ----- | ------ | -------- | --------- | ------------------------ | ---------------------- | --------- | ---------- |
@@ -106,3 +106,58 @@ Using the following loop invariant on the `while` loop on lines 7 to 13, we can 
 >	- From point (D), we have that all elements in `A[high..(end + 1)]` are $>$ `pivot`. Since `low` $=$ `high` upon termination, we have that all elements in `A[low..(end + 1)]` are $>$ `pivot`.
 >	- Hence, the returned index of `low - 1` correctly partitions `A`.
 
+#### `Partition`: An alternative implementation
+
+Alternatively, we could perform a three-way partitioning of `A`, splitting the array into four segments:
+1. `A[1..less]`: Elements that are strictly $<$ `pivot`
+2. `A[(less + 1)..eq]`: Elements that are $=$ `pivot`
+3. `A[(eq + 1)..prog]`: Remaining elements to be processed
+4. `A[(prog + 1)..end]`: Elements that are strictly $>$ `pivot`
+
+```
+1  3WayPartition(A, start, end, pIdx):
+2      pivot = A[pIdx]
+3      less = 0
+4      eq = 0
+5      prog = end
+6
+7      while eq < prog:
+8          key = A[eq + 1]
+9          
+10         if key < pivot:
+11             less = less + 1
+12             Swap A[less] and A[eq + 1]
+13             eq = eq + 1
+14         else if key == pivot:
+15             eq = eq + 1
+16         else if key > pivot:
+17             Swap A[eq + 1] and A[prog]
+18             prog = prog - 1             
+20
+21     return eq
+```
+
+Running `3WayPartition(A, 1, 9, 9)` on `A = [2, 6A, 9A, 4, 5, 6B, 9B, 3, 6C]` with `pivot = A[9]` $=$ `6`:
+
+| `less` | `eq` | `prog` | $<$ `pivot` region | $=$ `pivot` region | "In progress" region               | $>$ `pivot` region | `key` |
+| ------ | ---- | ------ | ------------------ | ------------------ | ---------------------------------- | ------------------ | ----- |
+| `0`    | `0`  | `9`    | `[]`               | `[]`               | `[2, 6A, 9A, 4, 5, 6B, 9B, 3, 6C]` | `[]`               | `2`   |
+| `1`    | `1`  | `9`    | `[2]`              | `[]`               | `[6A, 9A, 4, 5, 6B, 9B, 3, 6C]`    | `[]`               | `6A`  |
+| `1`    | `2`  | `9`    | `[2]`              | `[6A]`             | `[9A, 4, 5, 6B, 9B, 3, 6C]`        | `[]`               | `9A`  |
+| `1`    | `2`  | `8`    | `[2]`              | `[6A]`             | `[6C, 4, 5, 6B, 9B, 3]`            | `[9A]`             | `6C`  |
+| `1`    | `3`  | `8`    | `[2]`              | `[6A, 6C]`         | `[4, 5, 6B, 9B, 3]`                | `[9A]`             | `4`   |
+| `2`    | `4`  | `8`    | `[2, 4]`           | `[6C, 6A]`         | `[5, 6B, 9B, 3]`                   | `[9A]`             | `5`   |
+| `3`    | `5`  | `8`    | `[2, 4, 5]`        | `[6A, 6C]`         | `[6B, 9B, 3]`                      | `[9A]`             | `6B`  |
+| `3`    | `6`  | `8`    | `[2, 4, 5]`        | `[6A, 6C, 6B]`     | `[9B, 3]`                          | `[9A]`             | `9B`  |
+| `3`    | `6`  | `7`    | `[2, 4, 5]`        | `[6A, 6C, 6B]`     | `[3]`                              | `[9B, 9A]`         | `3`   |
+| `4`    | `7`  | `7`    | `[2, 4, 5, 3]`     | `[6C, 6B, 6A]`     | `[]`                               | `[9B, 9A]`         | (end) |
+The final partitioned array is `[2, 4, 5, 3, 6C, 6B, 6A, 9B, 9A]`, with the pivot index `7` returned.
+
+>[!quote] Loop invariant for `3WayPartition`
+>At the start of each iteration of the loop on lines 7 to 19, we have:
+>- `A[1..less]` containing elements that are strictly $<$ `pivot`
+>- `A[(less + 1)..eq]` containing elements that are $=$ `pivot`
+>- `A[(eq + 1)..prog]` containing the remaining elements to be processed
+>- `A[(prog + 1)..end]` containing elements that are strictly $>$ `pivot`
+
+>[!info] Proof of loop invariant for `3WayPartition`
