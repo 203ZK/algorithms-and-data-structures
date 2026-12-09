@@ -214,5 +214,83 @@ This is the same recurrence as in the [[sorting#Analysis of `MergeSort`|analysis
 ---
 ### `ParanoidQuicksort`
 
-If we permit ourselves to be a little more creative, we can implement a more "paranoid" version of quicksort—`ParanoidQuicksort(A, start, end, k)`, where `k` is a fraction between `0` and `0.5`. In this version, we aim to achieve a split *at least* as good as `k` $\cdot$ `n` and `(1 - k)` $\cdot$ `n`. For example, if `k` $=$ `0.2`, then we want to repeatedly try a pivot index and see if it partitions `A` into at least a $0.2n : 0.8n$ split (where a "better" split could be a $0.3n : 0.7n$ split instead), before continuing to recursively call `ParanoidQuicksort` on the partitioned subarrays. 
+If we permit ourselves to be a little more creative, we can implement a more "paranoid" version of quicksort—`ParanoidQuicksort(A, start, end, k)`, where `k` is a fraction between `0` and `0.5`. In this version, we aim to achieve a split *at least* as good as `k` $\cdot$ `n` and `(1 - k)` $\cdot$ `n`. For example, if `k` $=$ `0.2`, then we want to repeatedly try a pivot index and see if it partitions `A` into at least a $0.2n : 0.8n$ split (where a "better" split refers to a split that is closer to 50-50, e.g., a $0.3n : 0.7n$ split instead), before continuing to recursively call `ParanoidQuicksort` on the partitioned subarrays. 
+
+```
+1  ParanoidQuicksort(A, start, end, k):
+2      if start < end:
+3          n = end - start + 1
+4          p = 0
+5
+6          while (p < k * n) or (p > (1 - k) * n):
+7              pIdx = random(1, n)
+8              p = Partition(A, start, end, pIdx)
+9
+10         ParanoidQuicksort(A, start, p - 1, k)
+11         ParanoidQuicksort(A, p + 1, end, k)
+```
+
+Okay, what's the running time of `ParanoidQuicksort` then? Unlike `Quicksort`, `ParanoidQuicksort` is not **deterministic**, i.e., given the same input, the running time differs from run to run, due to the call to `random(1, n)` on line 7. Regardless, observe that the expected running time of the `while` loop on lines 6 to 8 is simply the expected number of calls to `random` (call this $f(n)$) times $O(n)$ (since `Partition` takes $O(n)$ time). Then, we would have the recurrence:
+
+$$
+T(n) = T(kn) + T((1 - k)n) + O(n \cdot f(n))
+$$
+
+(This assumes that each call to `random` takes $O(1)$ time.)
+
+#### A bit of probability
+
+To analyse the expected number of times that the `while` loop executes, we turn to some probabilistic analysis! To make our analysis a little easier, let's fix $k = 0.1$.
+
+Let $X$ be a discrete random variable denoting the number of times we need to call `random` until we get a "good" pivot. For those of you who are a little more fluent with this, you might already be able to deduce that $X$ follows a geometric distribution with success rate $1 - 2k = 0.8 = 4/5$, and so:
+
+$$\mathbb{E}[X] = 1/(1-2k) = 1/(4/5) = 5/4 = 1.25$$
+
+That is, we expect to get a "good" pivot in roughly $1.25$ tries; more importantly, we only need $O(1)$ iterations of the `while` loop.
+
+For the rest of us, let's take things a little more slowly. We want to find the expected number of tries until we get a "good" pivot, i.e., we want to find $\mathbb{E}(X)$. But first, what is the probability of getting a "good" pivot? In our case, we have defined a pivot to be "good" if it gives us a pivot index somewhere between $0.1n$ and $0.9n$. Assuming that this selection is random, we should have an equal probability of selecting any pivot between $0$ and $n$. Intuitively, this tells us that the probability of selecting a pivot in the range $[0.1n, 0.9n]$ should be:
+
+$$\mathbb{P}(\text{good pivot selected}) = \frac{0.9 - 0.1}{1 - 0} = 0.8$$
+
+More generally, we have:
+
+$$\mathbb{P}(\text{good pivot selected}) = \frac{(1 - k) - k}{1 - 0} = 1 - 2k$$
+
+Now, consider what happens when we choose a pivot the first time round—either we get a "good" pivot with probability $0.8$ and we are done, or we get a "bad" pivot with probability $0.2$ and we have to try again (incurring $1$ flip so far). Mathematically, we have the following equation:
+
+$$\mathbb{E}(X) = 0.8 + 0.2 \cdot [1 + \mathbb{E}(X)]$$
+
+Solving this, we get:
+
+$$
+\mathbb{E}(X) = 0.8 + 0.2 + 0.2 \cdot \mathbb{E}(X)
+\\\\
+\mathbb{E}(X) = 0.2 \cdot \mathbb{E}(X) + 1
+\\\\
+0.8 \cdot \mathbb{E}(X) = 1
+\\\\
+\mathbb{E}(X) = 1/0.8 = 1.25
+$$
+
+More generally, we have:
+
+$$
+\mathbb{E}(X) = (1 - 2k) + 2k + 2k \cdot \mathbb{E}(X)
+\\\\
+\mathbb{E}(X) = 2k \cdot \mathbb{E}(X) + 1
+\\\\
+(1 - 2k) \cdot \mathbb{E}(X) = 1
+\\\\
+\mathbb{E}(X) = 1/(1 - 2k)
+$$
+
+Hence, regardless of what the value of $k$ is, we only need an expected constant number of iterations in the `while` loop, and so the entire loop takes $O(1 \cdot n) = O(n)$ time.
+
+#### Solving the recurrence
+
+Now we have the recurrence:
+
+$$T(n) = T(0.1n) + T(0.9n) + O(n)$$
+
+How do we solve this? 
 
