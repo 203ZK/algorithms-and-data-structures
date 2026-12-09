@@ -172,6 +172,8 @@ The final partitioned array is `[2, 4, 5, 3, 6C, 6B, 6A, 9B, 9A]`, with the pivo
 
 Essentially, both `Partition` and `3WayPartition` process each of the `n` $=$ `end - start + 1` elements once, each time performing a constant number of comparisons. Hence, both implementations take $O(n)$ time.
 
+Also observe from the table above that quicksort is *not stable* since in-place partitioning swaps elements that belong to the different partitions, and, in general, causes the sequence of equal elements to be changed along the way.
+
 ---
 ### Choosing a Pivot
 
@@ -292,5 +294,46 @@ Now we have the recurrence:
 
 $$T(n) = T(0.1n) + T(0.9n) + O(n)$$
 
-How do we solve this? 
+How do we solve this? We could try "unrolling" the recursion as before:
+
+$$
+\begin{align*}
+T(n) &\leq T(0.1n) + T(0.9n) + cn \\
+     &\leq [T(0.01n) + T(0.09n)] + [T(0.09n) + T(0.81n)] + c(0.1n) + c(0.9n) + cn \\
+     &\leq [T(0.01n) + T(0.09n)] + [T(0.09n) + T(0.81n)] + cn + cn \\
+     &\leq [T(0.001n) + T(0.09n)] + \dots
+\end{align*}
+$$
+
+Hmm, this is getting a little difficult to analyse! However, we can make the analysis a little easier by focusing on just the longest branch of the tree, which is the path $T(n) \to T(0.9n) \to T(0.81n) \to \dots T(1)$, since each factor of $0.9$ decreases the absolute input size by the least amount. Also, notice that the sum of the $O(n)$ terms at each depth of the tree sums to $cn$.
+
+![[paranoid-quicksort-analysis.png]]
+
+Hence, if we know the maximum depth $d(n)$ of the tree, we would have solved the recurrence to be $T(n) = O(n \cdot d(n))$!
+
+Using a bit of algebra, we see that $d(n)$ is the number of times you can take the base-$10/9$ logarithm of $n$, i.e., $\log_{10/9} n$:
+
+$$
+n \cdot (9/10)^{d(n)} = 1 \implies (10/9)^{d(n)} = n
+\\\\
+\implies d(n) = \log_{10/9} n = \frac{\log n}{\log (10/9)} = \frac{1}{\log (10/9)} \cdot \log n = c \log n
+\\\\
+\text{where } c = \frac{1}{\log (10/9)}
+$$
+
+>[!info] A bit more algebra
+>There are two observations that can be made here:
+>1. First, observe that regardless of the base $b$, $\log_b n = O(\log n)$, where $\log$ refers to $\log_2$.
+>2. Next, observe that for any $0 < k \leq 0.5$, $c$ evaluates to $\frac{1}{\log (1/(1-k))} > 0$ is a constant, and so we can claim that $d(n) = O(\log n)$.
+
+Hence, $T(n) = O(n \log_{10/9} n) = O(n \log n)$; that is, `ParanoidQuicksort` has an average-case running time that is no worse that `Quicksort` itself.
+
+---
+### Summary
+
+In quicksort, we partition the array on a particular pivot and recursively sort the two subarrays. `Partition` has a running time of $O(n)$, giving `Quicksort` a worst-case running time of $O(n^2)$ and a best-case running time of $O(n \log n)$.
+
+We can use a variant of quicksort called `ParanoidQuicksort` that repeatedly chooses a pivot until a "good" split of $kn : (1 - k)n$ is obtained (where $0 < k \leq 0.5$). This results in an average-case running of $O(n \log n)$ for `ParanoidQuicksort`.
+
+In general, quicksort sorts in-place and is not stable.
 
