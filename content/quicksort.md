@@ -211,7 +211,7 @@ $$
 T(n) = 2T(n/2) + O(n)
 $$
 
-This is the same recurrence as in the [[sorting#Analysis of `MergeSort`|analysis of merge sort]], which gives a best-case running time of $O(n \log n)$. However, this skips over a tricky question: how can we pick the median (or at least something that partitions close enough to half and half) efficiently (i.e., in $O(n)$ time, at least as fast as `Partition` itself)? To achieve this, we examine the `Quickselect` procedure in the next chapter.
+This is the same recurrence as in the [[sorting#Analysis of `MergeSort`|analysis of merge sort]], which gives a best-case running time of $O(n \log n)$. However, this skips over a tricky question: how can we pick the median (or at least something that partitions close enough to half and half) efficiently (i.e., in $O(n)$ time, at least as fast as `Partition` itself)? To achieve this, we examine the `Select` procedure in the [[order-statistics|next chapter]].
 
 ---
 ### `ParanoidQuicksort`
