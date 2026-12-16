@@ -233,4 +233,4 @@ Finally, we can complete the `Delete` procedure:
 
 Line 11 finds the successor of `d`. If `s.parent` is not `d` itself (case 3B), we need to sort out the tree rooted at `d.right`: line 14 sets `s.right` to be `s`'s original parent; lines 15 and 16 handle the parent-child relationship between `s` and `d.right`. At this point, we have `s` and its newly arranged right subtree settled, so in both cases, line 18 sets `s`'s new parent to be `d`'s parent (thereby removing all access to `d`, i.e., "deleting" it), then lines 19 and 20 handle the parent-child relationship between `s` and `d.left`.
 
-A simple analysis of `Transplant` shows that its running time $O(1)$, so the first two branches takes $O(1)$ time. In the third branch, `SearchMin` takes $O(h)$ time, and lines 13 onwards take $O(1)$ once again. Therefore, the running time of `Delete` is $O(h)$.
+A simple analysis of `Transplant` shows that its running time $O(1)$, so the first two branches take $O(1)$ time. In the third branch, `SearchMin` takes $O(h)$ time, and lines 13 onwards take $O(1)$ once again. Therefore, the running time of `Delete` is $O(h)$.
