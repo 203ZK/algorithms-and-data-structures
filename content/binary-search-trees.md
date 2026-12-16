@@ -79,6 +79,10 @@ This simple procedure simply returns the node with the smallest key:
 
 If `T` is empty, then there is nothing to be returned. If `T` has no left subtree, then there are no elements whose key is smaller than its own, so we return `T` itself. Otherwise, the smallest key must belong to a node in its left subtree, so we recursively call `SearchMin` on the left subtree.
 
+Let the height of `T` be $h$. Then, since each recursive call is on a child node with a height that is $1$ smaller, we get the almost-trivial recurrence:
+
+$$T(h) = T(h - 1) + O(1) = O(h)$$
+
 #### `Search`
 
 For a start, we have the `Search` procedure on a target `key`, which returns the node with that key if it exists, and `NIL` otherwise:
@@ -113,9 +117,7 @@ If we called `Search(T, 12)` instead:
 | (`T` is `NIL`; end) |                   |            |
 This means that `key` does not exist in the BST.
 
-Let the height of `T` be $h$. Then, since each recursive call is on a child node with a height that is $1$ smaller, we get the almost-trivial recurrence:
-
-$$T(h) = T(h - 1) + O(1) = O(h)$$
+A similar mechanism to `SearchMin` means that the running time of `Search` is $O(h)$ as well.
 
 #### `Insert`
 
