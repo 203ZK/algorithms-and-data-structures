@@ -29,6 +29,7 @@ First, let's establish some key definitions:
 >BST:
 >    key = NIL      // Holds the node's key
 >    val = {}       // Holds other relevant values
+>    parent = NIL   // Points to the parent; the root has parent = NIL
 >    left = NIL     // Points to the left subtree, e.g., x.left
 >    right = NIL    // Points to the right subtree, e.g., x.right
 >```
@@ -61,6 +62,22 @@ In the first BST above, the node with key `11` has a height of $0$, while the ro
 ### Operations on BSTs
 
 Now that we have defined BSTs, we can take a look at the operations that BSTs support.
+
+### `SearchMin`
+
+This simple procedure simply returns the node with the smallest key:
+
+```
+1  SearchMin(T):
+2      if T == NIL:
+3          return NIL
+4      else if T.left == NIL:
+5          return T
+6      else:
+7          return SearchMin(T.left)
+```
+
+If `T` is empty, then there is nothing to be returned. If `T` has no left subtree, then there are no elements whose key is smaller than its own, so we return `T` itself. Otherwise, the smallest key must belong to a node in its left subtree, so we recursively call `SearchMin` on the left subtree.
 
 #### `Search`
 
@@ -112,12 +129,12 @@ The `Insert` procedure inserts a new `key` with value `val` into the BST if `key
 5          return
 6      else if key < T.key:
 7          if T.left == NIL:
-8              T.left = BST(key, val, NIL, NIL)
+8              T.left = BST(key=key, val=val, parent=T)
 9          else:
 10             Insert(T.left, key, val)
 11     else:
 12         if T.right == NIL:
-13             T.right = BST(key, val, NIL, NIL)
+13             T.right = BST(key=key, val=val, parent=T)
 14         else:
 15             Insert(T.right, key, val)
 ```
@@ -147,3 +164,73 @@ As with `Search`, each recursive call inserts into a node with a height that is 
 However, deleting a node from a tree is much less straightforward—if we simply "remove" the node, what goes in its place? Furthermore, this replacement has to ensure that the BST property is maintained. For example, if we attempted to delete the node with key `15` in the BST above, we should replace it? If we simply took the left subtree's root, we can ensure that all the elements in the right subtree still have keys that are larger than the new root's, but then the maintenance of the BST property is not guaranteed in the now-disrupted left subtree.
 
 ![[bst-delete.png]]
+
+Let's think a little more about the correct way to do this:
+
+1. **Case 1: The node to be deleted has no children.** This is the easiest case—we simply "remove" it by setting its parent's child to `NIL`.
+
+2. **Case 2: The node to be deleted has one child, `c`.** This is also an easy case—we set `c`'s parent to its own parent `p`, and set `p`'s child (be it left or right subtree) to point to `c`.
+
+3. **Case 3: The node to be deleted has two children**. To preserve the BST property, we need to replace the node to be deleted with something whose key is larger than its own, but also smaller than the smallest value in the right subtree. In other words, we need to find its **successor** (i.e., the node whose key is immediately larger than the node's key in the BST).
+
+Let's consider how to find the successor of a node which has two children (we shall consider the problem of finding the successor of any node in a later section). In particular, we know that its right subtree is non-empty, so its successor must be the node with the smallest key in the right subtree, which we can find with `s = SearchMin(d.right)`, where `d` is the node to be deleted. That's one problem solved!
+
+Now, how do we perform the replacement? There are actually two cases here:
+
+![[bst-delete-case-1.png]]
+
+In case 3A, `s` is `d`'s immediate right subtree. Then, we can simply replace `d`'s right subtree with `s`'s right subtree, since all elements in `s.right` have keys larger than `s.key`, which is in turn larger than `d.key`, so this preserves the BST property.
+
+![[bst-delete-case-2.png]]
+
+In case 3B, `s` is somewhere in `d.right`'s left subtree. Then, we replace `d` with `s`. This also preserves the BST property in two places:
+
+1. Between `s` and `d.right`: Since `s` was originally in `d.right`'s left subtree, `s.key` $<$ `d.right.key`, so after the replacement, setting `s.right = d.right` maintains the BST property.
+
+2. Between `d.right` and `s.right`: Since `s.right` is a child of `s`, and `s` is in `d.right`'s left subtree, all elements in `s.right` have keys that are $\leq$ `d.right.key`, so setting `d.right.left = s.right` maintains the BST property.
+
+Before that, let's define the `Transplant(u, v)` procedure to make things easier. This procedure changes `v`'s parent to be `u`'s parent.
+
+![[transplant.png]]
+
+```
+1  Transplant(u, v):
+2      if u.parent == NIL:
+3          u = v
+4      else if u == u.parent.left:
+5          u.parent.left = v
+6      else if u == u.parent.right:
+7          u.parent.right = v
+8
+9      if v.parent != NIL:
+10         v.parent = u.parent
+```
+
+Finally, we can complete the `Delete` procedure:
+
+```
+1  Delete(T, key):
+2      d = Search(T, key)
+3      
+4      if d.left == NIL:                // Cases 1 & 2: No child or 1 child
+5          Transplant(d, d.right)
+6      
+7      else if d.right == NIL:
+8          Transplant(d, d.left)
+9
+10     else:                            // Case 3: 2 children
+11         s = SearchMin(d.right)
+12
+13         if s.parent != d:
+14             Transplant(s, s.right)   // Attach s.right to s's parent
+15             s.right = d.right
+16             s.right.parent = s
+17
+18         Transplant(d, s)             // Attach s's new tree to d's parent
+19         s.left = d.left
+20         s.left.parent = s
+```
+
+Line 11 finds the successor of `d`. If `s.parent` is not `d` itself (case 3B), we need to sort out the tree rooted at `d.right`: line 14 sets `s.right` to be `s`'s original parent; lines 15 and 16 handle the parent-child relationship between `s` and `d.right`. At this point, we have `s` and its newly arranged right subtree settled, so in both cases, line 18 sets `s`'s new parent to be `d`'s parent (thereby removing all access to `d`, i.e., "deleting" it), then lines 19 and 20 handle the parent-child relationship between `s` and `d.left`.
+
+A simple analysis of `Transplant` shows that its running time $O(1)$, so the first two branches takes $O(1)$ time. In the third branch, `SearchMin` takes $O(h)$ time, and lines 13 onwards take $O(1)$ once again. Therefore, the running time of `Delete` is $O(h)$.
