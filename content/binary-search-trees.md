@@ -340,5 +340,7 @@ Looking at `SearchMin` again, something that you might have noticed is that in c
 - Then, by line 7, we would be recursing in the `s.left`, which contradicts the fact that `SearchMin` returns `s` upon termination.
 - Hence, `s` cannot have two children. More strictly, either it has no children (as in case 3a), or it has only one child which is a right child (as in case 3a; if its only child were a left child, the same proof by contradiction illustrates that this is not possible). 
 
+So what's the running time of `Delete`? Clearly, `IsLeftChild` and `Connect` both take $O(1)$ time to set the pointers, and `SearchMin` takes $O(h)$ time. Hence, each of the first two cases takes $O(1)$ time, while the third case involves a `SearchMin` in $O(h)$ time followed by a constant number of operations. Thus, `Delete` has a running time of $O(h) + O(1) = O(h)$ as well. 
+
 ---
 
