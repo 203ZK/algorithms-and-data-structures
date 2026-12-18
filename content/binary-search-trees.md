@@ -177,62 +177,168 @@ Let's think a little more about the correct way to do this:
 
 Let's consider how to find the successor of a node which has two children (we shall consider the problem of finding the successor of any node in a later section). In particular, we know that its right subtree is non-empty, so its successor must be the node with the smallest key in the right subtree, which we can find with `s = SearchMin(d.right)`, where `d` is the node to be deleted. That's one problem solved!
 
-Now, how do we perform the replacement? There are actually two cases here:
-
-![[bst-delete-case-1.png]]
-
-In case 3A, `s` is `d`'s immediate right subtree. Then, we can simply replace `d`'s right subtree with `s`'s right subtree, since all elements in `s.right` have keys larger than `s.key`, which is in turn larger than `d.key`, so this preserves the BST property.
-
-![[bst-delete-case-2.png]]
-
-In case 3B, `s` is somewhere in `d.right`'s left subtree. Then, we replace `d` with `s`. This also preserves the BST property in two places:
-
-1. Between `s` and `d.right`: Since `s` was originally in `d.right`'s left subtree, `s.key` $<$ `d.right.key`, so after the replacement, setting `s.right = d.right` maintains the BST property.
-
-2. Between `d.right` and `s.right`: Since `s.right` is a child of `s`, and `s` is in `d.right`'s left subtree, all elements in `s.right` have keys that are $\leq$ `d.right.key`, so setting `d.right.left = s.right` maintains the BST property.
-
-Before that, let's define the `Transplant(u, v)` procedure to make things easier. This procedure changes `v`'s parent to be `u`'s parent.
-
-![[transplant.png]]
+For convenience, we define the following helper functions:
+- `IsLeftChild(T)`, which returns `true` if `T` is the left child of its parent, `false` if it's the right child, and `NIL` if `T` is `NIL` or has no parent
+- `Connect(parent, child, isLeft)`, which connects the `parent` node and the `child` node as the left subtree if `isLeft` is `true`, and as the right subtree if `isLeft` is `false` (both directions)
 
 ```
-1  Transplant(u, v):
-2      if u.parent == NIL:
-3          u = v
-4      else if u == u.parent.left:
-5          u.parent.left = v
-6      else if u == u.parent.right:
-7          u.parent.right = v
-8
-9      if v.parent != NIL:
-10         v.parent = u.parent
+1  IsLeftChild(T):
+2      if T == NIL:
+3          return NIL
+4      else if T == T.parent.left:
+5          return true
+6      else:
+7          return false
+
+1  Connect(parent, child, isLeft):
+2      child.parent = parent
+3      if isLeft == true:
+4          parent.left = child
+5      else if isLeft == false:
+6          parent.right = child
 ```
+
+Let's take a closer look at the implementation of `Connect` so that things are clearer. Consider the following scenario, where bold circles represent parents and hollow circles represent children:
+
+![[connect-1.png|468]]
+
+After line 2 (`c` now sees that `p` is its parent, but `p` doesn't know that `c` is its right child yet):
+
+![[connect-2.png|465]]
+
+After lines 3 and 4 (assuming `isLeft` is `false`):
+
+![[connect-3.png|467]]
+
+Now, `p` also recognises that `c` is its right child.
 
 Finally, we can complete the `Delete` procedure:
 
 ```
-1  Delete(T, key):
-2      d = Search(T, key)
-3      
-4      if d.left == NIL:                // Cases 1 & 2: No child or 1 child
-5          Transplant(d, d.right)
-6      
-7      else if d.right == NIL:
-8          Transplant(d, d.left)
-9
-10     else:                            // Case 3: 2 children
-11         s = SearchMin(d.right)
-12
-13         if s.parent != d:
-14             Transplant(s, s.right)   // Attach s.right to s's parent
-15             s.right = d.right
-16             s.right.parent = s
-17
-18         Transplant(d, s)             // Attach s's new tree to d's parent
-19         s.left = d.left
-20         s.left.parent = s
+1  Delete(T):
+2      if T.left == NIL and T.right == NIL:             // Case 1: No children
+3          isLeft = IsLeftChild(T)
+4          if isLeft == true:
+5              T.parent.left = NIL
+6          else if isLeft == false:
+7              T.parent.right = NIL
+8
+9      else if T.left == NIL or T.right == NIL:         // Case 2: One child
+10         tParent = T.parent
+11         child = (T.right == NIL) ? T.left : T.right
+12         Connect(tParent, child, IsLeftChild(T))
+13
+14     else:                                            // Case 3: Two children
+15         succ = SearchMin(T.right)
+16         Delete(succ)
+17         Connect(T.parent, succ, IsLeftChild(T))
+18         Connect(succ, T.left, true)
+19         Connect(succ, T.right, false)
 ```
 
-Line 11 finds the successor of `d`. If `s.parent` is not `d` itself (case 3B), we need to sort out the tree rooted at `d.right`: line 14 sets `s.right` to be `s`'s original parent; lines 15 and 16 handle the parent-child relationship between `s` and `d.right`. At this point, we have `s` and its newly arranged right subtree settled, so in both cases, line 18 sets `s`'s new parent to be `d`'s parent (thereby removing all access to `d`, i.e., "deleting" it), then lines 19 and 20 handle the parent-child relationship between `s` and `d.left`.
+We shall use this example once again (except in case 3b where node `17` has a right child):
 
-A simple analysis of `Transplant` shows that its running time $O(1)$, so the first two branches take $O(1)$ time. In the third branch, `SearchMin` takes $O(h)$ time, and lines 13 onwards take $O(1)$ once again. Therefore, the running time of `Delete` is $O(h)$.
+![[bst-1.png|419]]
+
+---
+
+**Case 1: Delete node with key `17`**
+
+```
+2      if T.left == NIL and T.right == NIL:
+3          isLeft = IsLeftChild(T)
+4          if isLeft == true:
+5              T.parent.left = NIL
+6          else if isLeft == false:
+7              T.parent.right = NIL
+```
+
+Let `T` be the node with key `17`.
+- On line 3, `isLeft` is `true`, since it is the left child of its parent (the node with key `20`, call `p`).
+- Then, line 5 sets the left child of `p` to `NIL` (i.e., it no longer has a left child).
+- Now, there is no longer a pointer from the main tree to `T`, and `T` has been deleted.
+
+![[delete-case-1.png]]
+
+---
+
+**Case 2: Delete node with key `20`**
+
+```
+9      else if T.left == NIL or T.right == NIL:
+10         tParent = T.parent
+11         child = (T.right == NIL) ? T.left : T.right
+12         Connect(tParent, child, IsLeftChild(T))
+```
+
+Let `T` be the node with key `20`.
+- On line 10, `tParent` is the node with key `15`.
+- On line 11, `child` is the node with key `17`, which is its left child (since `T.right` is `NIL`).
+- On line 12, `IsLeftChild(T)` returns `false` since `T` is the right child of `tParent`.
+- The call `Connect(tParent, child, false)` attaches `child` as the right child of `tParent`.
+- Now, `tParent.right` points to `child` and `child.parent` points to `tParent`, so there is no longer a pointer from the main tree to `T`, and `T` has been deleted.
+
+![[delete-case-2.png]]
+
+---
+
+**Case 3a (Successor has no children): Delete node with key `7`**
+
+```
+14     else:
+15         succ = SearchMin(T.right)
+16         Delete(succ)
+17         Connect(T.parent, succ, IsLeftChild(T))
+18         Connect(succ, T.left, true)
+19         Connect(succ, T.right, false)
+```
+
+Let `T` be the node with key `7`.
+- On line 15, `succ` is the node with key `11`.
+- On line 16, we delete `succ`.
+- On line 17, we set `succ` as `T`'s parent's right child, since `T` was the right child of `T.parent`.
+- On lines 18 and 19, we set `T`'s left child (the node with key `6`) as `succ`'s left child, and set `T`'s right child (which is `NIL`, since we already deleted its right child `succ`) as `succ`'s right child.
+- Now, `T`'s original parent no longer points to `T`, and `T` has been deleted.
+
+![[delete-case-3a.png]]
+
+**Case 3b (Successor has one child): Delete node with key `15`**
+
+```
+14     else:
+15         succ = SearchMin(T.right)
+16         Delete(succ)
+17         Connect(T.parent, succ, IsLeftChild(T))
+18         Connect(succ, T.left, true)
+19         Connect(succ, T.right, false)
+```
+
+Let `T` be the node with key `15`.
+- On line 15, `succ` is the node with key `17`.
+- On line 16, we delete `succ`, which sets `20`'s left child to `18` thanks to case 1.
+- On line 17, `T`'s parent was `NIL` since it was the root of the tree, so `Connect` with `IsLeftChild(T)` returning `NIL` makes this line do nothing.
+- On lines 18 and 19, we set `T`'s left child (the node with key `7`) as `succ`'s left child, and set `T`'s right child (the node with key `20`) as `succ`'s right child.
+- Now, `T` has nothing that points to it, and `T` has been deleted.
+
+
+![[delete-case-3b.png]]
+
+```
+1  SearchMin(T):
+2      if T == NIL:
+3          return NIL
+4      else if T.left == NIL:
+5          return T
+6      else:
+7          return SearchMin(T.left)
+```
+
+Looking at `SearchMin` again, something that you might have noticed is that in case 3, the successor found on line 15 never has two children:
+
+- Remember that in case 3, we look for the successor in `T.right`. Hence, any value found in this subtree has to have a key that is $\geq$ `T.key`.
+- From `SearchMin`, if the successor `s` had two children, then in particular, it has a left child.
+- Then, by line 7, we would be recursing in the `s.left`, which contradicts the fact that `SearchMin` returns `s` upon termination.
+- Hence, `s` cannot have two children. More strictly, either it has no children (as in case 3a), or it has only one child which is a right child (as in case 3a; if its only child were a left child, the same proof by contradiction illustrates that this is not possible). 
+
+---
+
