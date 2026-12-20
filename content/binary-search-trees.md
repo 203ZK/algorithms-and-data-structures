@@ -163,6 +163,13 @@ As with `Search`, each recursive call inserts into a node with a height that is 
 
 #### `Delete`
 
+>[!info] Section outline
+>This section is a little more complicated; this is the general flow:
+>1. We try to derive the intuition for how to implement `Delete` properly.
+>2. Some helper functions like `IsLeftChild` and `Connect` are implemented to help with writing `Delete`.
+>3. We walk through each of the three cases to see how `Delete` works.
+>4. Finally, we examine the `SearchMin` procedure to help us analyse the running time of `Delete`.
+
 However, deleting a node from a tree is much less straightforward—if we simply "remove" the node, what goes in its place? Furthermore, this replacement has to ensure that the BST property is maintained. For example, if we attempted to delete the node with key `15` in the BST above, we should replace it? If we simply took the left subtree's root, we can ensure that all the elements in the right subtree still have keys that are larger than the new root's, but then the maintenance of the BST property is not guaranteed in the now-disrupted left subtree.
 
 ![[bst-delete.png]]
@@ -173,7 +180,7 @@ Let's think a little more about the correct way to do this:
 
 2. **Case 2: The node to be deleted has one child, `c`.** This is also an easy case—we set `c`'s parent to its own parent `p`, and set `p`'s child (be it left or right subtree) to point to `c`.
 
-3. **Case 3: The node to be deleted has two children**. To preserve the BST property, we need to replace the node to be deleted with something whose key is larger than its own, but also smaller than the smallest value in the right subtree. In other words, we need to find its **successor** (i.e., the node whose key is immediately larger than the node's key in the BST).
+3. **Case 3: The node to be deleted has two children**. To preserve the BST property, we need to replace the node to be deleted with something whose key is larger than its own, but also smaller than the remaining values in the right subtree. In other words, we need to find its **successor** (i.e., the node whose key is immediately larger than the node's key in the BST).
 
 Let's consider how to find the successor of a node which has two children (we shall consider the problem of finding the successor of any node in a later section). In particular, we know that its right subtree is non-empty, so its successor must be the node with the smallest key in the right subtree, which we can find with `s = SearchMin(d.right)`, where `d` is the node to be deleted. That's one problem solved!
 
@@ -240,7 +247,6 @@ We shall use this example once again (except in case 3b where node `17` has a ri
 
 ![[bst-1.png|419]]
 
----
 
 **Case 1: Delete node with key `17`**
 
@@ -323,6 +329,8 @@ Let `T` be the node with key `15`.
 
 ![[delete-case-3b.png]]
 
+Looking at `SearchMin` again, something that you might have noticed is that in case 3, the successor found on line 15 never has two children:
+
 ```
 1  SearchMin(T):
 2      if T == NIL:
@@ -333,14 +341,14 @@ Let `T` be the node with key `15`.
 7          return SearchMin(T.left)
 ```
 
-Looking at `SearchMin` again, something that you might have noticed is that in case 3, the successor found on line 15 never has two children:
-
 - Remember that in case 3, we look for the successor in `T.right`. Hence, any value found in this subtree has to have a key that is $\geq$ `T.key`.
 - From `SearchMin`, if the successor `s` had two children, then in particular, it has a left child.
 - Then, by line 7, we would be recursing in the `s.left`, which contradicts the fact that `SearchMin` returns `s` upon termination.
 - Hence, `s` cannot have two children. More strictly, either it has no children (as in case 3a), or it has only one child which is a right child (as in case 3a; if its only child were a left child, the same proof by contradiction illustrates that this is not possible). 
 
-So what's the running time of `Delete`? Clearly, `IsLeftChild` and `Connect` both take $O(1)$ time to set the pointers, and `SearchMin` takes $O(h)$ time. Hence, each of the first two cases takes $O(1)$ time, while the third case involves a `SearchMin` in $O(h)$ time followed by a constant number of operations. Thus, `Delete` has a running time of $O(h) + O(1) = O(h)$ as well. 
+So what's the running time of `Delete`? Clearly, `IsLeftChild` and `Connect` both take $O(1)$ time to set the pointers, and `SearchMin` takes $O(h)$ time. Hence, each of the first two cases takes $O(1)$ time, while the third case involves a `SearchMin` in $O(h)$ time followed by a constant number of operations (since we have seen that there are no further calls to `Delete` on `succ`). Thus, `Delete` has a running time of $O(h) + O(1) = O(h)$ as well. 
 
 ---
+#### `Successor`
 
+Let's turn our attention back to the problem of finding the successor of a node. 
