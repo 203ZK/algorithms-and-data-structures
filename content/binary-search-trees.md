@@ -349,6 +349,158 @@ Looking at `SearchMin` again, something that you might have noticed is that in c
 So what's the running time of `Delete`? Clearly, `IsLeftChild` and `Connect` both take $O(1)$ time to set the pointers, and `SearchMin` takes $O(h)$ time. Hence, each of the first two cases takes $O(1)$ time, while the third case involves a `SearchMin` in $O(h)$ time followed by a constant number of operations (since we have seen that there are no further calls to `Delete` on `succ`). Thus, `Delete` has a running time of $O(h) + O(1) = O(h)$ as well. 
 
 ---
-#### `Successor`
+#### `TreeSuccessor` and `Successor`
 
-Let's turn our attention back to the problem of finding the successor of a node. 
+##### `TreeSuccesor` (Finding the successor of a node *in* the BST)
+
+Let's turn our attention back to the problem of finding the successor of a node `T` (here, we shall assume that all keys are distinct). There are two cases here:
+
+1. **Case 1: `T` has a right child**. Then, as we've seen in `Delete`, the successor is simply the smallest value in the right subtree, which we can find with `SearchMin(T)`.
+
+2. **Case 2: `T` has no right child.**
+	- Then, where could its successor be? It can't be in the left subtree thanks to the BST property, so we have to search upwards—but how far up?
+	- Observe that as long as we're in the *right* subtree of a node, then the parent must be $<$ `T.key` thanks to the BST property once again, so the successor cannot be found yet.
+	- Therefore, we search upwards until we're in a *left* subtree, then return the parent.
+	- We know that the parent is larger than `T.key`, but more precisely, we also know that it is the *smallest* key larger than `T.key`:
+		- Suppose not. Let the node returned be `p`. Then, the true successor `succ` has a key smaller than `p.key`.
+		- Hence, `succ` must be in `p`'s left subtree thanks to the BST property.
+		- However, we are still in the right subtree of `p` while iterating upwards, which means `T.key` $>$ `p.key`.
+		- This means that `T.key` $>$ `p.key` $>$ `succ.key`, which contradicts the assumption that `succ` is `T`'s successor. 
+		- Hence, `p` is indeed the successor of `T`.
+
+```
+1  TreeSuccessor(T):
+2      if T.right != NIL:
+3          return SearchMin(T.right)
+4
+5      else:
+6          child = T
+7          parent = child.parent
+8          while (parent != NIL) and (child == parent.right):
+9              child = parent
+10             parent = child.parent
+11
+12         return parent
+```
+
+With the same BST, let:
+- `T1` be the node with key `15`;
+- `T2` be the node with key `11`; and
+- `T3` be the node with key `20`.
+
+![[bst-1.png|419]]
+
+**Case 1 (Has right child): `TreeSuccessor(T1)`** (key $=$ `15`)
+- Since `T1` has a right child, we simply call `SearchMin(T1.right)`, which returns the node with key `17`.
+
+**Case 2a (No right child, has successor): `TreeSuccessor(T2)`** (key $=$ `11`)
+
+```
+5      else:
+6          child = T
+7          parent = child.parent
+8          while (parent != NIL) and (child == parent.right):
+9              child = parent
+10             parent = child.parent
+11
+12         return parent
+```
+
+- On lines 6 and 7, we set `child = T2` and `parent = T2.parent` (node with key `7`).
+- Since `T2` is its parent's right child, its parent's key must be $<$ `T2.key` $=$ `11` thanks to the BST property, so we update the pointers such that `child` is now the node with key `7`, and `parent` is the node with key `15`.
+- Now, `child` is the left child of `parent`, and we return the node with key `15`, which is indeed `T2`'s successor.
+
+**Case 2b (No right child, has no successor): `TreeSuccessor(T3)`** (key $=$ `20`)
+
+```
+5      else:
+6          child = T
+7          parent = child.parent
+8          while (parent != NIL) and (child == parent.right):
+9              child = parent
+10             parent = child.parent
+11
+12         return parent
+```
+
+- On lines 6 and 7, we set `child = T3` and `parent = T3.parent` (node with key `15`).
+- Since `T2` is its parent's right child, its parent's key must be $<$ `T3.key` $=$ `20` thanks to the BST property, so we update the pointers such that `child` is now the node with key `15`, and `parent` is `NIL`.
+- Now, since `parent` $=$ `NIL`, we stop and return `NIL`, indicating that `T3` has no successor (indeed, the largest key in the BST *is* `20`).
+
+In the `if` branch, `SearchMin` takes $O(h)$ time; in each step of `TreeSuccessor` in the `else` branch, we go up a single level, so in the worst case we traverse the entirety of the BST's height. In either case, `TreeSuccessor` takes $O(h)$ time.
+
+##### `Successor` (Finding the successor of a key that *might not be in* the BST)
+
+A generalisation would be to find the successor of some arbitrary key, which might not be in the BST in the first place. For instance, using the same BST, a call to `Successor(18)` should return the node with key `20`.
+
+![[bst-1.png|419]]
+
+The easy case would be if the `key` for which we are finding the successor already *is* in the BST—we can just set `r = Search(T, key)`, then call `TreeSuccessor(node)` to get the successor. In the more interesting case, `key` does not exist in the BST! At this point, we digress temporarily and look at `ModifiedSearch`, which *attempts* to search for the `key` until either it finds it, or it reaches a non-internal node:
+
+```
+1  ModifiedSearch(T, key):      
+2      if (T == NIL) or (key == T.key):
+3          return T
+4      else if (T.left == NIL) or (T.right == NIL):   // Non-internal node found!
+5          return T
+6      else if key < T.key:
+7          return ModifiedSearch(T.left, key)
+8      else:
+9          return ModifiedSearch(T.right, key)
+```
+
+For example:
+- Tracing `ModifiedSearch(T, 12)`, we traverse down the left then right subtrees and terminate at the node with key `11`.
+- Tracing `ModifiedSearch(T, 19)` brings us down the right then left subtrees, terminating at the node with key `17`.
+- Tracing `ModifiedSearch(T, 21)` brings us all the way down the right, terminating at the node with key `20`.
+- Tracing `ModifiedSearch(T, 0)` brings us all the way down the left, terminating at the node with key `6`.
+
+---
+
+Let's resume our discussion of `Successor` with the following lemma:
+
+>[!info] Lemma
+>If `key` is not in `T`, then `ModifiedSearch(T, key)` returns either the predecessor (i.e., the node with a key that is immediately smaller) or the successor of `key`.
+
+Suppose `ModifiedSearch(T, key)` returns a node `r` with a key $>$ `key`, and that for the sake of contradiction, suppose that `r` is not the actual successor of `key`. Let the actual successor of `key` be `s`. We have that `key` $<$ `s.key` $<$ `r.key`. Then, there are three cases:
+
+**Case 1: `s` is in a left subtree while `r` is in a right subtree**
+
+![[successor-case-1.png|244]]
+
+Then, since `s.key` $<$ `p.key`, we must have that `key` $<$ `p.key`. Therefore, upon reaching `p`, we must have searched in the left subtree and skipped `r` completely, which contradicts the assumption that `r` is returned.
+
+**Case 2: `r` is the right child of `s`**
+
+![[successor-case-2.png|265]]
+
+Then, since `key` $<$ `s.key`, we would have search in `s.left`, again skipping `r` completely. Note that `s.left` must exist; otherwise, line 4 would mean that we terminate on `s`, which is not the case by our assumption that it is `r` that is returned. Hence, this case cannot occur either.
+
+**Case 3: `r` is the parent of `s`**
+
+![[successor-case-3.png|269]]
+
+Then, since `key` $<$ `r.key`, we should have recursed left once again, which means we could not even have returned `r` in the first place. Thus, this case is also not possible.
+
+In conclusion, all three cases reach a contradiction, and so our assumption that `r` is not the true successor of `key` is false. A similar argument can be used to show that if `r.key` $<$ `key`, then `r` is the true predecessor of `key`.
+
+---
+
+With that lemma, a call to `r = ModifiedSearch(T, key)` has two cases:
+
+1. If `r.key` $>$ `key`, then by the lemma, `r` must be the true successor of `key`, so `TreeSuccessor(key)` should return `r` itself.
+
+2. If `r.key` $\leq$ `key`, then either `r.key` $=$ `key` (i.e., `key` does actually exist in the BST and we found it), or `r.key` $<$ `key` (i.e., `r` is the predecessor of `key`):
+	1. In the first case, we have already proven that `TreeSuccessor(r)` returns the successor of `key`.
+	2. In the second case, since `r.key` is assumed to be the actual predecessor of `key`, this means that any other key has to be $>$ `key`. In particular, `TreeSuccessor(r)` is the node with the smallest key that is $>$ `r.key` and also $>$ `key`, so it must be the actual successor of `key` as well.
+	3. Either way, we return `TreeSuccessor(r)`.
+
+```
+1  Successor(T, key):
+2      r = ModifiedSearch(T, key)
+3      if r.key > key:
+4          return r
+5      else:
+6          return TreeSuccessor(r)
+```
+
