@@ -63,7 +63,7 @@ In the first BST above, the node with key `11` has a height of $0$, while the ro
 
 Now that we have defined BSTs, we can take a look at the operations that BSTs support.
 
-### `SearchMin`
+#### `SearchMin`
 
 This simple procedure simply returns the node with the smallest key:
 
@@ -83,6 +83,9 @@ Let the height of `T` be $h$. Then, since each recursive call is on a child node
 
 $$T(h) = T(h - 1) + O(1) = O(h)$$
 
+`SearchMax` is implemented similarly, and also has a running time of $O(h)$.
+
+---
 #### `Search`
 
 For a start, we have the `Search` procedure on a target `key`, which returns the node with that key if it exists, and `NIL` otherwise:
@@ -119,6 +122,7 @@ This means that `key` does not exist in the BST.
 
 A similar mechanism to `SearchMin` means that the running time of `Search` is $O(h)$ as well.
 
+---
 #### `Insert`
 
 The `Insert` procedure inserts a new `key` with value `val` into the BST if `key` does not already exist:
@@ -161,6 +165,7 @@ The new BST looks like:
 
 As with `Search`, each recursive call inserts into a node with a height that is $1$ smaller, so the running time of `Insert` is also $O(h)$.
 
+---
 #### `Delete`
 
 >[!info] Section outline
@@ -504,3 +509,86 @@ With that lemma, a call to `r = ModifiedSearch(T, key)` has two cases:
 6          return TreeSuccessor(r)
 ```
 
+`ModifiedSearch` takes $O(h)$ time, and in the worst case, we call `TreeSuccessor`, which also takes $O(h)$ time. Hence, `Successor` itself takes $O(h)$ time as well.
+
+---
+#### Traversals
+
+In this section, we discuss how to **traverse** a BST, i.e., displaying its keys certain sequences. Namely, we look at **in-order traversal**, **pre-order traversal** and **post-order traversal**:
+- In *in-order traversal*, all the nodes in the left subtree are traversed, followed by the root itself, then all the nodes in the right subtree are traversed.
+- In *pre-order traversal*, the root is visited first, followed by the left subtree, then the right subtree.
+- In *post-order traversal*, the left subtree is traversed first, followed by the right subtree, then finally the root.
+
+```
+1  InOrderTraversal(T):
+2      if T.left != NIL:
+3          InOrderTraversal(T.left)
+4
+5      visit(T)
+6
+7      if T.right != NIL:
+8          InOrderTraversal(T.right)
+```
+
+```
+1  PreOrderTraversal(T):
+2      visit(T)
+3
+4      if T.left != NIL:
+5          PreOrderTraversal(T.left)
+6
+7      if T.right != NIL:
+8          PreOrderTraversal(T.right)
+```
+
+```
+1  PostOrderTraversal(T):
+2      if T.left != NIL:
+3          PostOrderTraversal(T.left)
+4
+5      if T.right != NIL:
+6          PostOrderTraversal(T.right)
+7
+8      visit(T)
+```
+
+We shall illustrate just in-order traversal for the above tree:
+
+![[bst-1.png|419]]
+
+1. For the subtree rooted at `7`, we have `6 -> 7 -> 11 -> ...`.
+2. Then, we visit the root, `6 -> 7 -> 11 --> 15 -> ...`.
+3. Finally, for the subtree rooted at `20`, we have `6 -> 7 -> 11 --> 15 -> 17 -> 20`.
+
+Pre-order traversal gives `15 -> 7 -> 6 -> 11 -> 20 -> 17`, while post-order traversal gives `6 -> 11 -> 7 -> 17 -> 20 -> 15`.
+
+Since all three traversals visit each of the $n$ nodes exactly once, their running times are $O(n)$.
+
+>[!todo] Level-order traversal
+>Another type of traversal is **level-order traversal**, where the nodes are visited level by level. For the tree above, we get `15 -> 7 -> 20 -> 6 -> 11 -> 17`. However, its implementation involves *breadth-first search*, an algorithm that will be covered in a later chapter.
+
+---
+### Performance of BSTs
+
+Here's a summary of the operations we've seen on BSTs so far, and their running times:
+- `SearchMin`/`SearchMax`: Finding the node with the smallest/largest key; $O(h)$ time
+- `Search`/`ModifiedSearch`: Searching for a node with the target `key`; $O(h)$ time
+- `Insert`: Inserting a new node; $O(h)$ time
+- `Delete`: Deleting a node; $O(h)$ time
+- `TreeSuccessor`/`Successor`: Finding the successor of a node/key; $O(h)$ time
+- `InOrderTraversal`/`PreOrderTraversal`/`PostOrderTraversal`: Traversing a BST; $O(n)$ time
+
+We can see that most of the operations' running times depend on the height of the BST, but you might have noticed that this is not a one-to-one correspondence with the number of nodes! More specifically, two BSTs with the same number of nodes can have different structures, which gives them different heights:
+
+![[tree-heights.png]]
+
+For instance, both BSTs above have $5$ nodes, but the one of the left has a height of $4$ while the one on the right only has a height of $2$. In terms of the BST operations, most of them would perform roughly twice as fast on the BST on the right! In fact, the BST on the left is almost like an array, where we examine each element one by one, and does not make good use of the BST property.
+
+Hence, for BSTs to be "useful", we would ideally like a BST that looks somewhat "similar" to the one on the right; in more technical terminology, we want a **height-balanced** BST—a BST where the left and right subtrees' heights are not "too far" apart. We will look at height-balanced BSTs more closer in the next chapter.
+
+---
+### Summary
+
+A binary search tree is a tree where the nodes in the left subtree have keys that are $\leq$ (or $<$) than the key of the root node, and the nodes in the right subtree have keys that are $\geq$ (or $>$) than the key of the root node (i.e., the BST property).
+
+Most of the BST operations have running times that are dependent on the height of the tree, and height-balanced trees improve the performance of these operations.
